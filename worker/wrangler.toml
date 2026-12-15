@@ -37,4 +37,4 @@ new_sqlite_classes = ["PushSchedule"]
 # A contact the push services (Apple, Google, Mozilla, Microsoft) can reach about this sender.
 VAPID_SUBJECT = "mailto:ranzarsharif@gmail.com"
 # Paste the public key printed by `node worker/vapid-keys.mjs` here.
-VAPID_PUBLIC_KEY = ""
+VAPID_PUBLIC_KEY = "BFrnRDv6ANr-rprY3yLYYLaDDZo93fUGUup3561jdcGIlDRzphYIEgCTHtY0biWpBBGptX4dqT9UmT4c3Lvp8lQ"
