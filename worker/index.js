@@ -7,12 +7,19 @@
  *   GET    /sync/:id    the encrypted device-sync snapshot for a pairing id (R2) — ciphertext only
  *   PUT    /sync/:id    always needs the write token (x-sync-token)
  *   DELETE /sync/:id
+ *   GET    /push/key    web app background alarms: see push.js (only times and a push address, no payload)
+ *   PUT    /push/:id
+ *   DELETE /push/:id
  *
  * Setup is in worker/README.md. No IPs, user agents or other request metadata are stored.
  */
+import { pushRoute } from './push.js';
+
+export { PushSchedule } from './push.js';
+
 const USES = ['study', 'code', 'write', 'work', 'create', 'bodydouble', 'admin', 'other'];
 const HEARD = ['friend', 'social', 'reddit', 'youtube', 'search', 'store', 'shared-page', 'other'];
-const PLATFORMS = ['desktop', 'android', 'dev'];
+const PLATFORMS = ['desktop', 'android', 'web', 'dev'];
 
 /** Biggest sync snapshot accepted (bytes). A few years of daily use is well under 5 MB. */
 const MAX_SYNC_BYTES = 20 * 1024 * 1024;
@@ -43,6 +50,7 @@ export default {
       }
       if (pathname === '/survey') return await survey(req, env);
       if (pathname === '/ping') return await ping(req, env);
+      if (pathname.startsWith('/push/')) return await pushRoute(req, env, pathname, reply);
       const m = pathname.match(/^\/sync\/([0-9a-f]{32})$/);
       if (m) return await sync(req, env, m[1]);
       if (pathname === '/') return reply(200, 'promodoro api');

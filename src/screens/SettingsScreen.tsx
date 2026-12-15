@@ -23,6 +23,7 @@ import { SoundSelect } from '@/components/PromodoroCard';
 import { BackupPanel } from '@/components/BackupPanel';
 import { SyncPanel } from '@/components/SyncPanel';
 import { DangerZone } from '@/components/DangerZone';
+import { WebAppPanel } from '@/components/WebAppPanel';
 import { UpdateBanner } from '@/components/UpdatePill';
 import { openDevLog } from '@/features/devlog';
 import { checkForUpdates, currentVersion } from '@/features/updates';
@@ -30,6 +31,14 @@ import { DISCORD_INVITE, RELEASES_API, SUPPORT_URL } from '@/config/updates';
 import supportIcon from '@/assets/supportkori.png';
 import { DiscordIcon } from '@/components/DiscordIcon';
 import { cx, Section, Segmented, Slider, Stepper, Toggle } from '@/components/ui';
+
+/** Phones that can vibrate. Computers and iPhone / iPad Safari can't (the web build there only notifies). */
+const canBuzz = () => {
+  const k = platform().kind;
+  if (k === 'desktop') return false;
+  if (k === 'android') return true;
+  return typeof navigator.vibrate === 'function' && window.matchMedia?.('(pointer: coarse)').matches;
+};
 
 /** Where supporters can buy a key / tip. Change to your own page. */
 
@@ -76,6 +85,7 @@ export function SettingsScreen() {
         <SyncPanel />
       ) : (
         <>
+          {platform().kind === 'web' && <WebAppPanel />}
           <ProfileSettings />
           <TimerSettings />
           <SoundSettings />
@@ -320,7 +330,7 @@ function SoundSettings() {
         </div>
       </div>
       <Slider label="Volume" value={Math.round(s.volume * 100)} min={0} max={100} format={(v) => `${v}%`} onChange={(v) => void updateSettings({ volume: v / 100 })} />
-      <Toggle checked={s.vibrate} onChange={(v) => void updateSettings({ vibrate: v })} label="Vibrate" />
+      {(platform().kind !== 'web' || canBuzz()) && <Toggle checked={s.vibrate} onChange={(v) => void updateSettings({ vibrate: v })} label="Vibrate" />}
       <Toggle checked={s.silent} onChange={(v) => void updateSettings({ silent: v })} label="Silent + vibrate" hint="No alarm audio at all, just a buzz and a notification." />
       <Toggle checked={s.alarmRepeat} onChange={(v) => void updateSettings({ alarmRepeat: v })} label="Repeat alarm" hint="Rings several times until you're back. Off = plays once and stops." />
       <div className="py-2">
@@ -331,18 +341,18 @@ function SoundSettings() {
           onChange={(v) => void updateSettings({ overtimeAlert: v })}
           options={[
             { value: 'sound', label: 'Ring' },
-            { value: 'vibrate', label: platform().kind === 'desktop' ? 'Notify only' : 'Vibrate only' },
+            { value: 'vibrate', label: canBuzz() ? 'Vibrate only' : 'Notify only' },
             { value: 'none', label: 'Nothing' },
           ]}
         />
         <p className="mt-1 text-xs text-ink/55">
           For Gentle Flow and overtime goals: the timer keeps counting either way.{' '}
-          {s.overtimeAlert === 'sound' ? 'Plays your alarm sound at the goal.' : s.overtimeAlert === 'vibrate' ? (platform().kind === 'desktop' ? 'A notification, no sound.' : 'A buzz and a notification, no sound.') : 'No sound, no buzz, no pop-up.'}
+          {s.overtimeAlert === 'sound' ? 'Plays your alarm sound at the goal.' : s.overtimeAlert === 'vibrate' ? (canBuzz() ? 'A buzz and a notification, no sound.' : 'A notification, no sound.') : 'No sound, no buzz, no pop-up.'}
         </p>
       </div>
       {platform().kind !== 'desktop' && (
         <>
-          <Toggle checked={s.liveTimerNotification} onChange={(v) => void updateSettings({ liveTimerNotification: v })} label="Timer in the notification bar" hint="A ticking timer with pause, resume and stop buttons while one is running." />
+          {platform().kind === 'android' && <Toggle checked={s.liveTimerNotification} onChange={(v) => void updateSettings({ liveTimerNotification: v })} label="Timer in the notification bar" hint="A ticking timer with pause, resume and stop buttons while one is running." />}
           <Toggle checked={s.dailyReport} onChange={(v) => void updateSettings({ dailyReport: v })} label="Daily report" hint="One note each evening with how long you focused. Skipped on days you didn't." />
           {s.dailyReport && (
             <div className="flex items-center gap-3 pb-2">
@@ -520,7 +530,8 @@ function UpdateSettings() {
   };
   return (
     <div className="mt-3 border-t border-rule pt-1">
-      {RELEASES_API && (
+      {platform().kind === 'web' && <p className="pt-2 text-xs text-ink/55">The web app updates itself: when a new version is out, Promodoro offers to reload into it.</p>}
+      {RELEASES_API && platform().kind !== 'web' && (
         <>
           <Toggle
             checked={s.updateCheck}
@@ -535,7 +546,7 @@ function UpdateSettings() {
         <button className="btn-soft" onClick={() => void openLink(DISCORD_INVITE)}>
           <DiscordIcon size={15} /> Join the Discord
         </button>
-        {RELEASES_API && <button className="btn-soft" onClick={() => void check()}>Check for updates</button>}
+        {RELEASES_API && platform().kind !== 'web' && <button className="btn-soft" onClick={() => void check()}>Check for updates</button>}
         {msg && <span className="text-sm text-ink/60">{msg}</span>}
       </div>
     </div>
@@ -550,7 +561,7 @@ function About() {
       </p>
       <UpdateSettings />
       <p className="mt-2 text-xs text-ink/55">
-        Your notebook never leaves this device unless you export it. Promodoro sends a once-a-day anonymous count (a random id, your platform and the app version) so the developer knows roughly how many people use it (switch it off in You & Pomo), and your welcome-survey answers only if you opt in (see You &amp; Pomo). If you leave "Tell me about new releases" on, it also asks GitHub for the latest release once a day. Device sync, if you turn it on, is end-to-end encrypted. Promodoro is not a medical tool and makes no clinical claims.
+        Your notebook never leaves this device unless you export it. Promodoro sends a once-a-day anonymous count (a random id, your platform and the app version) so the developer knows roughly how many people use it (switch it off in You & Pomo), and your welcome-survey answers only if you opt in (see You &amp; Pomo). If you leave "Tell me about new releases" on, it also asks GitHub for the latest release once a day.{platform().kind === 'web' ? ' In the web app, "Ring when Promodoro is closed" sends the server your alarm times (and nothing else) so it can wake this browser at the right moment.' : ''} Device sync, if you turn it on, is end-to-end encrypted. Promodoro is not a medical tool and makes no clinical claims.
       </p>
       <p className="mt-2 text-xs">
         <a className="underline text-ink/65 hover:text-ink" href={LEGAL_URL} target="_blank" rel="noreferrer">

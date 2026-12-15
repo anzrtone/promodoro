@@ -1,0 +1,49 @@
+# Publishes the web app (installable PWA for iPhone, iPad, Android and every browser) to GitHub Pages.
+# Runs on version tags (the web app always matches the latest release) and by hand from the Actions tab.
+#
+# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+# The app is built with relative paths, so it works at https://<owner>.github.io/<repo>/ or on a custom domain.
+name: pages
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  # Same rule as build.yml: only builds of the upstream repo talk to the official Worker (see src/config/api.ts).
+  # A fork can point at its own Worker with a repository variable named VITE_API_URL.
+  VITE_OFFICIAL_BUILD: ${{ github.repository == 'anzrtone/promodoro' }}
+  VITE_API_URL: ${{ vars.VITE_API_URL }}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

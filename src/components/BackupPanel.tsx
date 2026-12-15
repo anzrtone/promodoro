@@ -7,18 +7,11 @@ import { updateSettings, useSettings } from '@/db/settings';
 import { formatAgo, localDay } from '@/engine/time';
 import { runAutoBackup } from '@/features/autoBackup';
 import { award } from '@/features/stickers';
+import { pickFile } from '@/features/pickFile';
 import { toast } from '@/features/toasts';
 import { platform } from '@/platform';
 import { ImportCsvSheet } from './ImportCsv';
 import { Section, Segmented, Sheet, Stepper, Toggle } from './ui';
-
-function pickFile(accept: string): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = Object.assign(document.createElement('input'), { type: 'file', accept });
-    input.onchange = () => resolve(input.files?.[0] ?? null);
-    input.click();
-  });
-}
 
 export function BackupPanel() {
   const s = useSettings();
@@ -79,7 +72,9 @@ export function BackupPanel() {
         <p className="mb-2 text-sm text-ink/65">
           {p.kind === 'android'
             ? 'A dated backup is written to your phone’s Documents/Promodoro folder every day. That folder survives uninstalling the app, and Google Drive, Syncthing or FolderSync can copy it off your phone if you like.'
-            : 'A dated backup is written to a folder you choose. Pick a folder inside Dropbox, OneDrive or Google Drive and your own cloud keeps a copy for you, free.'}
+            : p.kind === 'web' && !p.backupFolderPickable
+              ? 'A dated backup is kept in this browser’s private storage, safe from a bad import or a mix-up. It lives on this device only, so now and then tap “Save a copy” (or Export below) to keep one in Files, iCloud Drive or Google Drive.'
+              : 'A dated backup is written to a folder you choose. Pick a folder inside Dropbox, OneDrive or Google Drive and your own cloud keeps a copy for you, free.'}
         </p>
         <Toggle checked={ab.enabled} onChange={(v) => void enable(v)} label="Back up automatically" hint={`Once every ${ab.intervalHours === 24 ? 'day' : `${ab.intervalHours} hours`}, keeping the newest ${ab.keep} files`} />
         <div className="mt-1 flex flex-wrap items-center gap-2 rounded-note border border-rule bg-creme px-3 py-2 text-sm">
@@ -95,6 +90,20 @@ export function BackupPanel() {
           {p.revealFolder && folder && (
             <button className="chip" onClick={() => void p.revealFolder!(folder)}>
               Open
+            </button>
+          )}
+          {p.saveLatestBackup && ab.lastAt && (
+            <button
+              className="chip"
+              onClick={async () => {
+                try {
+                  if (await p.saveLatestBackup!()) await markBackedUp();
+                } catch (err) {
+                  toast({ text: err instanceof Error ? err.message : 'Could not read the backup' });
+                }
+              }}
+            >
+              Save a copy
             </button>
           )}
         </div>

@@ -20,3 +20,21 @@ namespace_id = "1001"
   [ratelimits.simple]
   limit = 20
   period = 60
+
+# Background alarms for the web app (Web Push, see push.js). One Durable Object per subscribed browser sleeps
+# until that browser's next alarm. Also set the VAPID keys (see README.md):
+#   VAPID_PUBLIC_KEY in [vars] below, and `npx wrangler secret put VAPID_PRIVATE_KEY`.
+# Without them the /push routes answer 404 and the web app simply rings only while it is open.
+[[durable_objects.bindings]]
+name = "PUSH"
+class_name = "PushSchedule"
+
+[[migrations]]
+tag = "v1-push"
+new_sqlite_classes = ["PushSchedule"]
+
+[vars]
+# A contact the push services (Apple, Google, Mozilla, Microsoft) can reach about this sender.
+VAPID_SUBJECT = "mailto:ranzarsharif@gmail.com"
+# Paste the public key printed by `node worker/vapid-keys.mjs` here.
+VAPID_PUBLIC_KEY = ""

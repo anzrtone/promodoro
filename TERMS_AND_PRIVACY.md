@@ -42,7 +42,7 @@ Promodoro is a free, open-source focus timer for Windows and Android. This page 
 
 ## Part 2: Privacy Policy
 
-**The short version:** your notebook stays on your device. The app can talk to one small server (a Cloudflare Worker that I run) for three optional or minimal things: an anonymous daily install count (on by default, one switch to turn off), an optional welcome survey, and optional encrypted device sync. There are no accounts, no ads, no analytics SDKs and no third-party trackers.
+**The short version:** your notebook stays on your device. The app can talk to one small server (a Cloudflare Worker that I run) for a few optional or minimal things: an anonymous daily install count (on by default, one switch to turn off), an optional welcome survey, optional encrypted device sync, and, in the web app only, alarm times so your alarms can ring while the app is closed (one switch to turn off). There are no accounts, no ads, no analytics SDKs and no third-party trackers.
 
 ### What stays on your device
 
@@ -56,13 +56,16 @@ Official release builds also ask GitHub (`api.github.com`) once a day whether a 
 
 | What | When | What is sent | Why | How long I keep it |
 |---|---|---|---|---|
-| **Daily user count** | About once a day while you use the app, **on by default**. Turn it off any time in Settings, in the "You & Pomo" section. | A random install ID (not linked to you), your platform (Windows/Android), and the app version. | To know roughly how many people use Promodoro and which versions are out there. | Until you turn it off (turning it off deletes your row), or until I clear installs that haven't been seen for a long time. |
+| **Daily user count** | About once a day while you use the app, **on by default**. Turn it off any time in Settings, in the "You & Pomo" section. | A random install ID (not linked to you), your platform (Windows/Android/web), and the app version. | To know roughly how many people use Promodoro and which versions are out there. | Until you turn it off (turning it off deletes your row), or until I clear installs that haven't been seen for a long time. |
 | **Welcome survey** | **Only if you opt in** with the toggle. | The same random ID, your answers to two multiple-choice questions (what you use it for, how you heard about it), any text you typed in the "other" boxes, your platform, app version and dates. **Never your name**, sessions, notes or subjects. You can preview the exact data in the app before agreeing. | To decide what to build next. | Until you withdraw. Turning the toggle off deletes your answers from the server. |
+| **Background alarms (web app only)** | When you've allowed notifications in the web app and a timer is running, **on by default**. Turn it off in Settings, "Promodoro on this device" ("Ring when Promodoro is closed"). | Your browser's push address (made by your browser's push service: Apple, Google, Mozilla or Microsoft) and the **times** your running timers are due, under a random ID. **No titles, subjects, notes or anything you wrote**: the wake-up push is empty, and the notification's words come from your own device. | A web app can't keep time once it's closed or your phone is locked, so the server wakes your browser at the right moment. | Each time is deleted once it has passed, and everything is deleted when no alarms are left, when you turn the switch off, or when your browser drops the subscription. |
 | **Device sync (relay)** | **Only if you set up sync with a pairing code.** (Syncing through a folder or file does not use my server.) | An end-to-end **encrypted** snapshot. The encryption key comes from your pairing code and never reaches the server, so I cannot read your data. | To keep your devices in step. | Automatically deleted after 60 days with no syncing, or sooner if you remove sync. |
 
 Please **don't type personal information into the survey's free-text "other" boxes.** Anything you type there is stored as written.
 
 ### Information the server infrastructure sees
+
+For background alarms in the web app, the empty wake-up is delivered by your browser's push service (Apple, Google, Mozilla or Microsoft), which sees that a push was sent to your browser, under that company's own privacy policy.
 
 My code doesn't store IP addresses or user-agent strings. But the servers run on **Cloudflare**, and any internet service necessarily sees the IP address of a connecting device. Cloudflare may process it, and keep short-term technical logs, for delivering and securing the service, under [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/). I don't use that information to identify you.
 

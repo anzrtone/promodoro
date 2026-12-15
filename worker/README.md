@@ -9,6 +9,7 @@ file sync need no server at all).
 | `POST /survey` | opt-in welcome-survey answers | D1 table `survey` |
 | `POST /ping` | the user count: random id, platform, version, once a day, on by default with an off switch in Settings (which sends `withdraw` to delete the row) | D1 table `installs` |
 | `GET/PUT/DELETE /sync/:id` | encrypted device-sync snapshot, opaque to the server | R2 bucket `promodoro-sync` |
+| `GET /push/key`, `PUT/DELETE /push/:id` | web app background alarms: a browser's push address and the times its alarms are due; an empty push wakes it at each one (`push.js`) | one Durable Object (`PushSchedule`) per browser, emptied as times pass |
 
 Everything fits in Cloudflare's free tier. No IPs or user agents are stored.
 
@@ -34,6 +35,25 @@ Change it there if you deploy under another name. The default is used only by of
 (CI sets `VITE_OFFICIAL_BUILD=true` for tagged builds of the upstream repo). Dev runs, tests, forks and
 other source builds send nothing unless you build with `VITE_API_URL=<your worker url>`
 (`VITE_API_URL=off` forces a build that never uses the network).
+
+### Background alarms for the web app (Web Push)
+
+The web app can't keep time once it's closed or the phone locks (iOS suspends Home Screen apps right away), so
+it hands this Worker the times its alarms are due and the Worker wakes the browser with an **empty** push at each
+one. The app's service worker then shows the notification using words stored on the device. Without this
+setup the `/push` routes answer 404 and the web app rings only while it's open.
+
+```bash
+node vapid-keys.mjs                       # prints a key pair, once
+# paste VAPID_PUBLIC_KEY into wrangler.toml under [vars], and set VAPID_SUBJECT to a contact address
+npx wrangler secret put VAPID_PRIVATE_KEY # paste the private key
+npx wrangler deploy                       # also creates the PushSchedule Durable Object (migration v1-push)
+```
+
+Durable Objects with SQLite storage are on Cloudflare's free plan. Each running timer costs one alarm and one
+outgoing request. Only real push services are accepted as addresses (Apple, Google FCM, Mozilla, Microsoft), so
+the Worker can't be used to send requests elsewhere. Rotating the keys is safe: browsers re-subscribe on their
+next launch.
 
 The 60-day lifecycle rule means a pair's snapshot disappears if no device syncs for 60 days. Every sync
 rewrites it, so active pairs never expire.

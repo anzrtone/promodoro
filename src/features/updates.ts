@@ -8,6 +8,15 @@ import { RELEASES_API } from '@/config/updates';
 import { getSettings, updateSettings, useSettings, type AppSettings, type ReleaseInfo } from '@/db/settings';
 import { cleanVersion, isNewerVersion } from '@/engine/semver';
 import { DAY } from '@/engine/time';
+import { platform } from '@/platform';
+
+const isWeb = () => {
+  try {
+    return platform().kind === 'web';
+  } catch {
+    return false;
+  }
+};
 
 export const currentVersion = (): string => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0');
 
@@ -42,6 +51,9 @@ export type CheckResult = 'update' | 'current' | 'skipped' | 'failed';
 export async function checkForUpdates(opts: { force?: boolean; fetchImpl?: typeof fetch; api?: string | null; now?: number } = {}): Promise<CheckResult> {
   const api = opts.api === undefined ? RELEASES_API : opts.api;
   if (!api) return 'skipped';
+  // The web app is always the newest deployed version (its service worker fetches updates), so GitHub releases
+  // of the installable builds don't apply to it.
+  if (opts.api === undefined && isWeb()) return 'skipped';
   const now = opts.now ?? Date.now();
   const s = await getSettings();
   if (!opts.force && (!s.updateCheck || now - s.updateCheckedAt < DAY)) return 'skipped';

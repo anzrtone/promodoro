@@ -3,19 +3,12 @@ import { useEffect, useState } from 'react';
 import { Cloud, Compass, Copy, Eye, EyeOff, FileDown, FileUp, FolderOpen, KeyRound, RefreshCw, Smartphone } from 'lucide-react';
 import { API_BASE } from '@/config/api';
 import { updateSettings, useSettings, useStoredSettings, type SyncMethod } from '@/db/settings';
+import { pickFile } from '@/features/pickFile';
 import { toast } from '@/features/toasts';
 import { startTour, useTour } from '@/features/tour';
 import { platform } from '@/platform';
 import { buildSyncFile, formatSyncCode, lastSyncedLabel, mergeSyncFile, newSyncCode, normalizeSyncCode, syncNow } from '@/sync';
 import { Section, Segmented, Toggle } from './ui';
-
-function pickFile(accept: string): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = Object.assign(document.createElement('input'), { type: 'file', accept });
-    input.onchange = () => resolve(input.files?.[0] ?? null);
-    input.click();
-  });
-}
 
 const SYNC_FOLDER = 'Promodoro Sync';
 const SYNC_COOLDOWN_MS = 10_000;
@@ -97,7 +90,9 @@ export function SyncPanel() {
     }
   };
 
-  const folder = sync.dir ?? (p.backupFolderPickable ? null : 'Documents/Promodoro');
+  // The web app can only use a folder where the browser lets us pick one (Chrome, Edge… on a computer).
+  const webNoFolders = p.kind === 'web' && !p.backupFolderPickable;
+  const folder = sync.dir ?? (p.backupFolderPickable || p.kind === 'web' ? null : 'Documents/Promodoro');
   const relayReady = API_BASE !== null;
 
   return (
@@ -122,7 +117,7 @@ export function SyncPanel() {
           options={[
             { value: 'off', label: 'Off' },
             { value: 'relay', label: 'Pairing code', title: 'Encrypted, works anywhere' },
-            { value: 'folder', label: 'Cloud folder', title: 'Through Dropbox, OneDrive, Google Drive or iCloud' },
+            ...(webNoFolders ? [] : [{ value: 'folder' as const, label: 'Cloud folder', title: 'Through Dropbox, OneDrive, Google Drive or iCloud' }]),
             { value: 'file', label: 'File', title: 'Carry a file between devices yourself' },
           ]}
         />
@@ -197,7 +192,33 @@ export function SyncPanel() {
 
         {sync.method === 'folder' && (
           <div className="mt-4 space-y-3">
-            {p.kind === 'android' ? (
+            {webNoFolders ? (
+              <p className="rounded-note border border-rule bg-creme px-3 py-2 text-sm text-ink/70">
+                This browser can't use a folder on your device. Pairing code works everywhere, or use a file.
+              </p>
+            ) : p.kind === 'web' ? (
+              <>
+                <p className="text-sm text-ink/65">
+                  Pick a folder that Dropbox, OneDrive, Google Drive or iCloud already keeps in sync on this computer, and I'll make a “Promodoro Sync” folder inside it. On your other device, choose the same cloud folder. Your browser asks once per visit before I can use it.
+                </p>
+                {!sync.dir && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      className="btn-primary"
+                      onClick={async () => {
+                        const dir = await p.pickBackupFolder();
+                        if (dir) await useFolder(joinPath(dir, SYNC_FOLDER));
+                      }}
+                    >
+                      <FolderOpen size={16} /> Choose a synced folder…
+                    </button>
+                    <button className="text-xs font-bold text-ink/55 underline" onClick={() => void choose('relay')}>
+                      Use a pairing code instead
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : p.kind === 'android' ? (
               <p className="text-sm text-ink/65">
                 Each device writes its own small file into <b>Documents/Promodoro</b> and merges the others’. Let Google Drive, Syncthing or FolderSync copy that folder between your devices, and you’re set. Nothing to create.
               </p>

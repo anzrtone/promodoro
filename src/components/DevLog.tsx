@@ -10,7 +10,7 @@ import { updateSettings, useSettings } from '@/db/settings';
 import { closeDevLog, useDevLogOpen } from '@/features/devlog';
 import { parseInline, parseNotes } from '@/features/releaseNotes';
 import { checkForUpdates, currentVersion, dismissUpdate, newerRelease, type CheckResult } from '@/features/updates';
-import { openLink } from '@/platform';
+import { openLink, platform } from '@/platform';
 import { Pomo, type PomoMood } from './Pomo';
 import supportIcon from '@/assets/supportkori.png';
 import { DiscordIcon } from './DiscordIcon';
@@ -46,7 +46,9 @@ const CHECK_MESSAGE: Record<CheckResult, { mood: PomoMood; text: string }> = {
 
 function UpdateNote() {
   const settings = useSettings();
-  const release = newerRelease(settings);
+  // The web app updates itself (service worker), so GitHub releases of the installable builds don't apply.
+  const web = platform().kind === 'web';
+  const release = web ? null : newerRelease(settings);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -97,10 +99,10 @@ function UpdateNote() {
           <div className="min-w-0 flex-1">
             <p className="font-hand text-[22px] leading-tight">{msg?.text ?? `You're on ${currentVersion()}.`}</p>
             <p className="text-xs text-ink/55">
-              {settings.updateCheckedAt ? `Last checked ${new Date(settings.updateCheckedAt).toLocaleDateString()}.` : 'Not checked yet.'}
+              {web ? 'The web app updates itself whenever a new version is published.' : settings.updateCheckedAt ? `Last checked ${new Date(settings.updateCheckedAt).toLocaleDateString()}.` : 'Not checked yet.'}
             </p>
           </div>
-          {RELEASES_API && (
+          {RELEASES_API && !web && (
             <button className="btn-soft" onClick={() => void check()} disabled={busy}>
               <RefreshCw size={14} className={cx(busy && 'animate-spin')} /> Check
             </button>

@@ -13,7 +13,10 @@ export async function loadPlatform(): Promise<Platform> {
   if (current) return current;
   if (isTauri()) current = (await import('./desktop')).desktop;
   else if (isAndroid()) current = (await import('./android')).android;
-  else current = (await import('./dev')).dev;
+  // Everything else is a browser: the installable PWA (iPhone, iPad, Android, ChromeOS, any computer).
+  // `npm run dev` uses it too; the old dev-only stand-in stays available with ?platform=dev.
+  else if (import.meta.env.DEV && new URLSearchParams(location.search).get('platform') === 'dev') current = (await import('./dev')).dev;
+  else current = (await import('./web')).web;
   return current;
 }
 

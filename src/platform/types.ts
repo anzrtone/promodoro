@@ -1,6 +1,6 @@
 /**
  * Native bridge contract. The engine, database and UI are shared; each shell
- * (Tauri desktop, Capacitor Android) implements this interface for the things a
+ * (Tauri desktop, Capacitor Android, the web PWA) implements this interface for the things a
  * WebView can't do reliably on its own: background alarms, files, tray/notifications.
  */
 
@@ -63,7 +63,7 @@ export interface BackupWriteResult {
 }
 
 export interface Platform {
-  kind: 'desktop' | 'android' | 'dev';
+  kind: 'desktop' | 'android' | 'web' | 'dev';
   /**
    * True when the OS plays the alarm sound itself (Android notification channels).
    * The in-app queue then stays quiet for on-time alarms to avoid ringing twice.
@@ -100,6 +100,8 @@ export interface Platform {
   writeSyncFile(dir: string | null, fileName: string, contents: string): Promise<string>;
   /** Open the folder in the OS file browser (desktop only). */
   revealFolder?(dir: string): Promise<void>;
+  /** Web without a folder picker: backups live in browser storage, so offer the newest one as a file. */
+  saveLatestBackup?(): Promise<string | null>;
 
   /* ---- desktop extras ---- */
   setMiniMode?(on: boolean): Promise<void>;
