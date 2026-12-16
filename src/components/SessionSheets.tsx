@@ -13,13 +13,10 @@ import { engine, usePromodoroEngine } from '@/hooks/usePromodoroEngine';
 import { Pomo } from './Pomo';
 import { cx, Sheet, Stepper } from './ui';
 import { award } from '@/features/stickers';
+import { MOODS } from './moods';
+import { PlanText } from './margins/PlanText';
+import { parseTypedPlans } from '@/engine/margins';
 
-const MOODS: Array<{ id: Mood; face: string; label: string }> = [
-  { id: 'great', face: '😊', label: 'great' },
-  { id: 'good', face: '🙂', label: 'good' },
-  { id: 'meh', face: '😐', label: 'meh' },
-  { id: 'tough', face: '😮‍💨', label: 'tough' },
-];
 
 export function WrapSheet() {
   const { wrap, primary } = usePromodoroEngine();
@@ -28,13 +25,36 @@ export function WrapSheet() {
   const [note, setNote] = useState('');
   const [mood, setMood] = useState<Mood | undefined>();
   const [editing, setEditing] = useState(false);
+  // Margins (opt-in): the "next:" plan line, and whether it's being filled from a typed "next:" line in the note.
+  const [plan, setPlan] = useState('');
+  const [planTomorrow, setPlanTomorrow] = useState(false);
+  const [mirrored, setMirrored] = useState(false);
+  const margins = settings.margins.enabled;
+  const askNext = margins && settings.margins.askNext;
+  const typed = margins && settings.margins.typedPlans;
 
   useEffect(() => {
     if (!wrap) return;
     setBreakMin(Math.max(1, Math.round(wrap.suggestedBreakMs / MINUTE)));
     setNote(wrap.session.note ?? '');
     setMood(wrap.session.mood);
+    setPlan(wrap.session.next ?? '');
+    setPlanTomorrow(!!wrap.session.nextTomorrow);
+    setMirrored(false);
   }, [wrap?.session.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const p = parseTypedPlans(note, typed);
+    if (p.next && (mirrored || !plan)) {
+      setPlan(p.next);
+      setPlanTomorrow(p.tomorrow);
+      setMirrored(true);
+    } else if (!p.next && mirrored) {
+      setPlan('');
+      setPlanTomorrow(false);
+      setMirrored(false);
+    }
+  }, [note, typed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Same inference the focus screen uses for "working on": the picked task, else the subject's first open one.
   const workedTask = useLiveQuery(async () => {
@@ -68,7 +88,11 @@ export function WrapSheet() {
   }
 
   const saveNote = async () => {
-    if ((note || '') !== (s.note || '') || mood !== s.mood) await engine.noteSession(s.id, note || undefined, mood);
+    const text = typed ? parseTypedPlans(note, true).text : note;
+    const next = plan.trim();
+    const planChanged = (askNext || typed) && (next !== (s.next ?? '') || (!!next && planTomorrow !== !!s.nextTomorrow));
+    if ((text || '') !== (s.note || '') || mood !== s.mood || planChanged)
+      await engine.noteSession(s.id, text || undefined, mood, planChanged ? { next, tomorrow: planTomorrow } : undefined);
   };
   const close = async () => {
     await saveNote();
@@ -112,13 +136,33 @@ export function WrapSheet() {
 
       {focus && (
         <div className="mt-4 space-y-2 rounded-note border border-rule bg-sheet p-3 bg-lined" style={{ backgroundPositionY: '4px' }}>
-          <input
-            className="w-full bg-transparent font-hand text-[20px] outline-none placeholder:text-ink/35"
-            placeholder="margin note: what did you work on?"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={200}
-          />
+          {margins ? (
+            // With Margins on, the note grows like a margin line (no 200-character cap) and can carry a plan.
+            <PlanText label="Margin note" value={note} onChange={setNote} typedPlans={typed} placeholder="margin note: what did you work on?" className="font-hand text-[20px] leading-[28px]" />
+          ) : (
+            <input
+              className="w-full bg-transparent font-hand text-[20px] outline-none placeholder:text-ink/35"
+              placeholder="margin note: what did you work on?"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={200}
+            />
+          )}
+          {(askNext || (typed && plan)) && (
+            <div className="relative flex items-center gap-1.5">
+              <span className="font-hand text-[20px] leading-7 text-tomato">{planTomorrow ? 'tomorrow:' : 'next:'}</span>
+              <input
+                className="h-7 min-w-0 flex-1 bg-transparent font-hand text-[20px] outline-none placeholder:text-ink/35"
+                placeholder="the first thing you'll do next"
+                value={plan}
+                onChange={(e) => {
+                  setPlan(e.target.value);
+                  setMirrored(false);
+                }}
+              />
+              {mirrored && <span className="absolute -top-2.5 right-0 bg-sheet px-1 text-[11px] font-extrabold text-tomato">from your text ↑</span>}
+            </div>
+          )}
           <div className="flex items-center gap-1.5">
             <span className="mr-1 text-xs font-bold uppercase tracking-wide text-ink/50">felt</span>
             {MOODS.map((m) => (

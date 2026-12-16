@@ -54,10 +54,17 @@ export const STICKERS: StickerDef[] = [
   { id: 'moving-in', title: 'Moving in', blurb: 'You brought your history along. Make yourself at home.', hint: 'Import sessions from another app', art: 'moving', tilt: 3 },
   { id: 'backup-buddy', title: 'Backup buddy', blurb: 'Automatic backups on. Your notebook is safe.', hint: 'Turn on automatic backups', art: 'backup', tilt: -2 },
   { id: 'nice-to-meet-you', title: 'Nice to meet you', blurb: 'You and Pomo said hello. The first page of a cozy notebook.', hint: 'Finish the welcome notebook', art: 'smitten', tilt: 4 },
+  { id: 'first-margin', title: 'Thinking out loud', blurb: 'Your first line in the margins.', hint: 'Jot a line in Margins', art: 'peek', tilt: -3 },
+  { id: 'wrote-it-down', title: 'Wrote it down', blurb: "You noticed where the time went and said so. That's the hard part.", hint: 'Write a line during unlogged time', art: 'neutral', tilt: 2 },
+  { id: 'closed-the-page', title: 'Closing the page', blurb: 'A day, wrapped up in your own words.', hint: 'Close the page at the end of a day', art: 'sleeping', tilt: -2 },
   { id: 'pomo-poke', title: 'Hey!', blurb: 'Pomo has feelings too, you know.', hint: 'A secret…', art: 'grumpy', tilt: 6 },
 ];
 
 export const stickerDef = (id: string) => STICKERS.find((s) => s.id === id);
+
+/** Margins stickers stay out of the book until Margins is on (or one was earned), so the opt-in stays invisible. */
+export const MARGINS_STICKERS = new Set(['first-margin', 'wrote-it-down', 'closed-the-page']);
+export const visibleStickers = (marginsOn: boolean, earned: Set<string>) => STICKERS.filter((s) => marginsOn || !MARGINS_STICKERS.has(s.id) || earned.has(s.id));
 
 export async function award(id: string): Promise<boolean> {
   const def = stickerDef(id);

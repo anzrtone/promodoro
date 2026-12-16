@@ -36,7 +36,7 @@ export async function mergeBackup(b: Backup, opts: { honorDeletes: boolean }): P
   await flushTombstones();
   const stats: MergeStats = { sessions: 0, events: 0, rows: 0, deleted: 0, prefs: false };
   const honor = opts.honorDeletes;
-  const tables = [db.events, db.sessions, db.presets, db.boards, db.folders, db.tasks, db.notes, db.stickers, db.settings, db.tombstones];
+  const tables = [db.events, db.sessions, db.presets, db.boards, db.folders, db.tasks, db.notes, db.stickers, db.jots, db.settings, db.tombstones];
 
   await db.transaction('rw', tables, async () => {
     skipSyncStamping();
@@ -108,6 +108,7 @@ export async function mergeBackup(b: Backup, opts: { honorDeletes: boolean }): P
     await mergeTable('tasks', b.tasks);
     await mergeTable('notes', b.notes);
     await mergeTable('stickers', b.stickers);
+    await mergeTable('jots', b.jots ?? []);
 
     if (written.length) await db.tombstones.bulkPut(written);
     const stale = [...tombs.values()].filter((t) => t.at < pruneBefore).map((t) => t.id);

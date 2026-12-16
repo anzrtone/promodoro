@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Margins: visual drafts</title>
+<!-- Design draft only (see margins-journal.md). Uses Promodoro's tokens from src/styles/index.css. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --creme: 253 251 247; --paper: 245 239 224; --tomato: 238 107 110; --leaf: 82 183 136;
+    --halo: 255 232 147; --margin: 244 162 162; --rule: 229 223 209; --ink: 45 49 46; --sheet: 255 254 251;
+    --line: 28px; --margin-x: 44px;
+    --great: 82 183 136; --good: 150 206 176; --meh: 233 200 92; --tough: 244 162 162;
+  }
+  :root[data-theme='midnight'] {
+    --creme: 30 33 40; --paper: 41 45 54; --tomato: 240 120 122; --leaf: 104 196 152; --halo: 255 226 128;
+    --margin: 168 88 96; --rule: 64 70 84; --ink: 242 237 224; --sheet: 36 40 48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Nunito, system-ui, sans-serif; color: rgb(var(--ink)); font-size: 15px;
+    background-color: rgb(var(--creme));
+    background-image:
+      linear-gradient(90deg, transparent var(--margin-x), rgb(var(--margin)) var(--margin-x), rgb(var(--margin)) calc(var(--margin-x) + 1.5px), transparent calc(var(--margin-x) + 1.5px)),
+      repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--line) - 1px), rgb(var(--rule)) calc(var(--line) - 1px), rgb(var(--rule)) var(--line));
+  }
+  .hand { font-family: 'Patrick Hand', cursive; }
+  .display { font-family: Fredoka, Nunito, sans-serif; }
+  .muted { color: rgb(var(--ink) / .55); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 28px 80px 72px; }
+
+  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
+  header.top h1 { font-family: Fredoka; font-weight: 600; font-size: 34px; margin: 0; color: rgb(var(--tomato)); }
+  header.top p { margin: 4px 0 0; font-size: 20px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 34px 28px; }
+  .frame { display: flex; flex-direction: column; gap: 10px; }
+  .frame.wide { grid-column: 1 / -1; }
+  .cap { display: flex; gap: 10px; align-items: baseline; }
+  .cap b { font-family: Fredoka; font-weight: 600; font-size: 18px; }
+  .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: rgb(var(--halo)); color: rgb(45 49 46);
+         display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+  .why { font-size: 13.5px; color: rgb(var(--ink) / .62); margin: 0 0 0 36px; line-height: 1.45; }
+
+  /* ---- shared components (mirroring src/styles/index.css) ---- */
+  .card { border-radius: 20px; border: 1px solid rgb(var(--rule)); background: rgb(var(--sheet)); }
+  .sheet { border-radius: 24px; border: 1px solid rgb(var(--rule)); background: rgb(var(--paper));
+           box-shadow: 0 10px 30px -16px rgb(var(--ink) / .25); padding: 20px; position: relative; }
+  .sticky { background: rgb(var(--paper)); border-radius: 14px; border: 1px solid rgb(var(--rule));
+            box-shadow: 0 1px 0 rgb(var(--rule)), 0 6px 18px -10px rgb(var(--ink) / .18); position: relative; }
+  .washi { position: absolute; top: -10px; left: 50%; width: 84px; height: 20px; transform: translateX(-50%) rotate(-2deg);
+           background-color: rgb(var(--halo) / .7); border-radius: 3px;
+           background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / .25) 0 6px, transparent 6px 12px); }
+  .lined { background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--line) - 1px), rgb(var(--rule) / .8) calc(var(--line) - 1px), rgb(var(--rule) / .8) var(--line)); }
+  .pill { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: 9999px; font-weight: 700;
+          line-height: 1; border: 0; cursor: pointer; font-family: inherit; transition: transform .12s, background-color .16s; }
+  .pill:active { transform: scale(.96); }
+  .btn-primary { background: rgb(var(--tomato)); color: #fff; padding: 12px 20px; font-size: 15px; box-shadow: inset 0 -2px 0 rgb(var(--ink) / .08); }
+  .btn-rest { background: rgb(var(--leaf)); color: #fff; padding: 12px 20px; font-size: 15px; }
+  .btn-soft { background: rgb(var(--sheet)); color: rgb(var(--ink)); border: 1px solid rgb(var(--rule)); padding: 10px 16px; font-size: 14px; }
+  .btn-ghost { background: transparent; color: rgb(var(--ink) / .7); padding: 8px 12px; font-size: 14px; }
+  .btn-ghost:hover, .btn-soft:hover, .chip:hover { background: rgb(var(--paper)); }
+  .chip { background: rgb(var(--sheet)); border: 1px solid rgb(var(--rule)); color: rgb(var(--ink) / .8); padding: 6px 10px; font-size: 13px; }
+  .chip.on, .chip.on:hover { background: rgb(var(--halo)); border-color: rgb(var(--halo)); color: rgb(45 49 46); }
+  .label { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--ink) / .55); }
+  .pomo { display: block; filter: drop-shadow(0 4px 6px rgb(var(--ink) / .12)); }
+  input.line, textarea.line { width: 100%; background: transparent; border: 0; outline: 0; color: rgb(var(--ink)); font-family: 'Patrick Hand', cursive;
+               font-size: 20px; height: var(--line); padding: 0; }
+  input.line::placeholder, textarea.line::placeholder { color: rgb(var(--ink) / .35); }
+
+  /* switch */
+  .switch { position: relative; width: 44px; height: 26px; border-radius: 99px; background: rgb(var(--rule)); border: 0; cursor: pointer; flex: none; transition: background .16s; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+                   box-shadow: 0 1px 3px rgb(0 0 0 / .2); transition: transform .18s; }
+  .switch.on { background: rgb(var(--leaf)); }
+  .switch.on::after { transform: translateX(18px); }
+  .switch.sm { width: 36px; height: 22px; } .switch.sm::after { width: 16px; height: 16px; } .switch.sm.on::after { transform: translateX(14px); }
+
+  .row { display: flex; align-items: center; gap: 12px; }
+  .between { justify-content: space-between; }
+  .stack > * + * { margin-top: 10px; }
+
+  /* mood dots */
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; background: rgb(var(--ink) / .7); }
+  .dot.great { background: rgb(var(--great)); } .dot.good { background: rgb(var(--good)); }
+  .dot.meh { background: rgb(var(--meh)); } .dot.tough { background: rgb(var(--tough)); }
+
+  /* new-element marker */
+  .new { position: relative; }
+  .new::before { content: 'new'; position: absolute; left: -46px; top: 4px; font-family: 'Patrick Hand'; font-size: 15px; color: rgb(var(--tomato));
+                 transform: rotate(-8deg); }
+  .new-outline { outline: 2px dashed rgb(var(--tomato) / .55); outline-offset: 4px; border-radius: 10px; }
+  body.hide-marks .new::before { display: none; }
+  body.hide-marks .new-outline { outline: 0; }
+
+  /* ---- timeline ---- */
+  .strip-wrap { overflow-x: auto; background: rgb(var(--creme)); border-top: 1px solid rgb(var(--rule)); }
+  .strip { position: relative; height: 150px; }
+  .hour { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgb(var(--rule)); }
+  .hour span { position: absolute; left: 4px; top: 4px; font-size: 11px; font-weight: 800; color: rgb(var(--ink) / .45); }
+  .blk { position: absolute; top: 74px; height: 40px; border-radius: 6px; }
+  .blk.focus { background: rgb(var(--tomato)); }
+  .blk.brk { background: rgb(var(--leaf) / .7); }
+  .gap { position: absolute; top: 68px; height: 52px; border-radius: 14px; border: 2px dashed rgb(var(--ink) / .25); background: rgb(var(--sheet) / .5);
+         display: flex; align-items: center; justify-content: center; font-family: 'Patrick Hand'; font-size: 16px; color: rgb(var(--ink) / .5); }
+  .tick { position: absolute; top: 30px; width: 2px; height: 38px; background: rgb(var(--ink) / .45); border-radius: 2px; cursor: pointer; }
+  .tick .dot { position: absolute; top: -6px; left: -4px; width: 10px; height: 10px; box-shadow: 0 0 0 2px rgb(var(--creme)); }
+  .tick .tip { position: absolute; bottom: 44px; left: -10px; white-space: nowrap; background: rgb(var(--ink)); color: rgb(var(--creme));
+               padding: 5px 10px; border-radius: 10px; font-family: 'Patrick Hand'; font-size: 16px; display: none; z-index: 3; }
+  .tick:hover .tip, .tick.show .tip { display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: rgb(var(--ink) / .6); padding: 8px 2px; }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  .page-list { padding: 6px 0; }
+  .pl { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: start; padding: 9px 16px; border-top: 1px solid rgb(var(--rule) / .7); }
+  .pl:first-child { border-top: 0; }
+  .pl .t { font-size: 13px; font-weight: 800; color: rgb(var(--ink) / .5); padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .pl.jot { background: rgb(var(--halo) / .13); }
+  .pl.jot .txt { font-family: 'Patrick Hand'; font-size: 19px; line-height: 1.25; }
+  .pl .sub { font-size: 12.5px; color: rgb(var(--ink) / .5); }
+  .pl .next { font-family: 'Patrick Hand'; font-size: 17px; color: rgb(var(--ink) / .7); }
+  .pl .next b { color: rgb(var(--tomato)); font-weight: 400; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+  .ingap { font-size: 12px; color: rgb(var(--ink) / .45); border: 1.5px dashed rgb(var(--ink) / .25); border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+
+  /* share page preview */
+  .notebook { aspect-ratio: 1080 / 1350; width: 100%; max-width: 330px; border-radius: 10px; overflow: hidden; position: relative;
+              box-shadow: 0 10px 30px -16px rgb(var(--ink) / .35); background-color: rgb(var(--creme)); border: 1px solid rgb(var(--rule));
+              background-image:
+                linear-gradient(90deg, transparent 58px, rgb(var(--margin)) 58px, rgb(var(--margin)) 59.5px, transparent 59.5px),
+                repeating-linear-gradient(180deg, transparent 0, transparent 21px, rgb(var(--rule)) 21px, rgb(var(--rule)) 22px); }
+
+  /* stickers */
+  .stk { width: 150px; padding: 14px 12px 12px; text-align: center; background: rgb(var(--sheet)); border: 1px solid rgb(var(--rule)); border-radius: 18px;
+         box-shadow: 0 6px 18px -10px rgb(var(--ink) / .25); }
+  .stk img { width: 74px; margin: 0 auto 6px; }
+  .stk b { font-family: Fredoka; font-weight: 600; display: block; font-size: 16px; }
+  .stk p { margin: 4px 0 0; font-size: 12.5px; color: rgb(var(--ink) / .62); line-height: 1.35; }
+
+  /* ---- long lines: clamped where they appear, whole in the reader ---- */
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { font-family: Nunito; font-size: 12px; font-weight: 800; color: rgb(var(--tomato)); margin-top: 2px; display: inline-block; }
+  .pl.open { cursor: pointer; transition: background-color .15s; }
+  .pl.open:hover { background: rgb(var(--halo) / .28); }
+  .tick { cursor: pointer; }
+  .tick .tip small { opacity: .7; font-family: Nunito; font-size: 11px; margin-left: 6px; }
+  textarea.line { resize: none; height: auto; min-height: var(--line); line-height: var(--line); overflow: hidden; display: block; }
+
+  .overlay { position: fixed; inset: 0; z-index: 50; background: rgb(20 22 20 / .38); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .overlay[hidden] { display: none; }
+  .reader { width: min(640px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: rgb(var(--paper));
+            border: 1px solid rgb(var(--rule)); border-radius: 24px; box-shadow: 0 20px 50px -20px rgb(0 0 0 / .45); overflow: hidden; animation: rIn .22s ease-out; }
+  @keyframes rIn { from { opacity: 0; transform: translateY(10px) rotate(.4deg); } to { opacity: 1; transform: none; } }
+  .reader.full, .overlay.full .reader { width: 100%; height: 100%; max-height: none; border-radius: 0; }
+  .overlay.full { padding: 0; }
+  .r-head { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .r-ctx { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 18px 12px; }
+  .r-ctx span { font-size: 12px; border: 1px solid rgb(var(--rule)); background: rgb(var(--sheet)); border-radius: 99px; padding: 3px 10px; color: rgb(var(--ink) / .7); }
+  .r-ctx span.gapc { border: 1.5px dashed rgb(var(--ink) / .3); background: transparent; }
+  .r-page { flex: 1; overflow-y: auto; background-color: rgb(var(--creme)); border-top: 1px solid rgb(var(--rule)); border-bottom: 1px solid rgb(var(--rule));
+            background-image:
+              linear-gradient(90deg, transparent 64px, rgb(var(--margin)) 64px, rgb(var(--margin)) 65.5px, transparent 65.5px),
+              repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--line) - 1px), rgb(var(--rule)) calc(var(--line) - 1px), rgb(var(--rule)) var(--line));
+            background-attachment: local; padding: 0 0 var(--line); min-height: 220px; }
+  .r-inner { display: grid; grid-template-columns: 64px 1fr; max-width: 760px; }
+  .overlay.full .r-inner { margin: 0 auto; }
+  .r-time { font-family: 'Patrick Hand'; font-size: 16px; color: rgb(var(--ink) / .5); text-align: right; padding: 0 10px 0 0; line-height: var(--line); }
+  .r-text { font-family: 'Patrick Hand'; font-size: 21px; line-height: var(--line); white-space: pre-wrap; padding: 0 22px 0 14px; margin: 0; overflow-wrap: anywhere; }
+  .r-text textarea { width: 100%; border: 0; outline: 0; background: transparent; font: inherit; line-height: inherit; color: rgb(var(--ink)); resize: none; padding: 0; min-height: calc(var(--line) * 6); }
+  .r-next { font-family: 'Patrick Hand'; font-size: 20px; line-height: var(--line); padding: 0 22px 0 14px; color: rgb(var(--ink) / .75); }
+  .r-next b { color: rgb(var(--tomato)); font-weight: 400; }
+  .r-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+  .jot-full { position: fixed !important; inset: 0; z-index: 50; border-radius: 0 !important; overflow-y: auto; }
+  .jot-full #jotText { min-height: calc(var(--line) * 10); }
+
+  /* ---- the day's page ---- */
+  .dp { max-width: 760px; padding-top: var(--line); }
+  .overlay.full .dp { margin: 0 auto; }
+  .de { display: grid; grid-template-columns: 64px 1fr; transition: background-color .6s; border-radius: 0; }
+  .de.jot, .de.note { cursor: text; }
+  .de.jot:hover, .de.note:hover { background: rgb(var(--halo) / .14); }
+  .de.hit { background: rgb(var(--halo) / .45); }
+  .de .r-time { padding-right: 10px; }
+  .de .body { padding: 0 22px 0 14px; min-width: 0; }
+  .de .r-text, .de .r-next { padding: 0; }
+  .de .pre { color: rgb(var(--ink) / .5); }
+  .de .mood { font-size: 15px; margin-left: 6px; }
+  .stamp { height: var(--line); display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: rgb(var(--ink) / .6); }
+  .stamp .swatch { margin: 0; }
+  .stamp.gapst { font-weight: 700; color: rgb(var(--ink) / .45); }
+  .stamp.gapst span { border: 1.5px dashed rgb(var(--ink) / .3); border-radius: 99px; padding: 0 8px; line-height: 18px; }
+  .de textarea { width: 100%; border: 0; outline: 0; background: transparent; font-family: 'Patrick Hand'; font-size: 21px; line-height: var(--line);
+                 color: rgb(var(--ink)); resize: none; padding: 0; display: block; overflow: hidden; }
+  .de .acts { height: var(--line); display: flex; align-items: center; gap: 4px; }
+  .de .acts button { font-size: 12px; padding: 4px 10px; }
+  .de.write .r-time { color: rgb(var(--tomato)); }
+  .de.write textarea::placeholder { color: rgb(var(--ink) / .35); }
+
+  /* ---- typed next: / tomorrow: shortcut (a mirror under a see-through textarea paints the highlight) ---- */
+  .hl { position: relative; }
+  .hl > .mirror { position: absolute; inset: 0; pointer-events: none; white-space: pre-wrap; overflow-wrap: anywhere; color: rgb(var(--ink)); margin: 0; }
+  .hl > textarea { position: relative; color: transparent !important; caret-color: rgb(var(--ink)); background: transparent; }
+  .hl > textarea::selection { background: rgb(var(--halo) / .6); }
+  .kw { color: rgb(var(--tomato)); background: rgb(var(--tomato) / .12); border-radius: 4px; box-shadow: 0 0 0 2px rgb(var(--tomato) / .12); }
+  .kwl { text-decoration: underline dotted rgb(var(--tomato) / .6); text-underline-offset: 5px; }
+  .from-text { font-size: 11px; font-weight: 800; color: rgb(var(--tomato)); white-space: nowrap; }
+
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  footer { margin-top: 50px; font-size: 13px; color: rgb(var(--ink) / .5); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Margins ✎</h1>
+      <p class="hand">a line or two, written between things. visual drafts for <span class="muted">docs/margins-journal.md</span></p>
+    </div>
+    <div class="toolbar">
+      <button class="pill chip on" id="thPaper">Paper</button>
+      <button class="pill chip" id="thMid">Midnight Ink</button>
+      <button class="pill chip on" id="marks">Show “new” marks</button>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- 1. Settings -->
+    <section class="frame">
+      <div class="cap"><span class="num">1</span><b>Settings → General</b></div>
+      <p class="why">Off and invisible by default. Flip it to see the options card appear.</p>
+      <div class="card" style="padding:16px">
+        <div class="row between" style="padding-bottom:12px;border-bottom:1px solid rgb(var(--rule))">
+          <div><b>Study with friends</b><div class="sub muted" style="font-size:13px">Small private circles, invite code only.</div></div>
+          <button class="switch" aria-label="Study with friends"></button>
+        </div>
+        <div class="row between new" style="padding-top:12px">
+          <div><b>Margins journal</b>
+            <div class="muted" style="font-size:13px;line-height:1.4;margin-top:2px">Jot a line between sessions: what you just did, what's next, how it's going. Only on this device and yours.</div>
+          </div>
+          <button class="switch" id="mSwitch" aria-label="Margins journal"></button>
+        </div>
+        <div id="mOpts" class="lined" style="display:none;margin-top:14px;border:1px solid rgb(var(--rule));border-radius:14px;padding:6px 14px;background-color:rgb(var(--creme))">
+          <div class="row between" style="height:40px"><span>Ask “what's next?” after a session</span><button class="switch sm on"></button></div>
+          <div class="row between new" style="height:40px"><span>Turn typed “next:” and “tomorrow:” into plans</span><button class="switch sm on" id="kwSwitch"></button></div>
+          <div class="row between" style="height:40px"><span>First line of the day</span><button class="switch sm on"></button></div>
+          <div class="row between" style="height:40px"><span>Close the page</span><button class="switch sm on"></button></div>
+          <div class="row between" style="height:40px"><span>Nudge me after a long gap <span class="muted" style="font-size:12px">· quiet, no sound</span></span><button class="switch sm"></button></div>
+          <div style="padding:8px 0 6px"><button class="pill btn-ghost" style="color:rgb(var(--tomato));padding-left:0">Delete all margins…</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Wrap-up sheet -->
+    <section class="frame">
+      <div class="cap"><span class="num">2</span><b>After a session: the wrap-up</b></div>
+      <p class="why">Same sheet as today. One new handwritten line, “next:”, Stubblebine's first action.</p>
+      <div class="sheet">
+        <div class="display" style="font-size:22px;font-weight:600;text-align:center;margin-bottom:12px">Session complete!</div>
+        <div class="row" style="gap:16px">
+          <img class="pomo" src="../assets/pomo-smile.png" width="92" alt="Pomo" />
+          <dl style="display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0">
+            <dt class="hand muted" style="font-size:19px">worked</dt><dd class="display" style="margin:0;font-size:18px;font-weight:600">48:12</dd>
+            <dt class="hand muted" style="font-size:19px">overtime</dt><dd class="display" style="margin:0;font-size:18px;font-weight:600">+23m</dd>
+          </dl>
+        </div>
+        <div class="lined" style="margin-top:16px;border:1px solid rgb(var(--rule));border-radius:14px;background-color:rgb(var(--sheet));padding:4px 12px 10px;background-position-y:4px">
+          <input class="line" value="worked through 4.1 – 4.3, finally get variance" />
+          <div class="row new" style="gap:6px">
+            <span class="hand" style="font-size:20px;color:rgb(var(--tomato))">next:</span>
+            <input class="line" placeholder="the first thing you'll do next" value="practice problems 4.4" />
+          </div>
+          <div class="row moods" style="gap:6px;margin-top:6px">
+            <span class="label" style="margin-right:4px">felt</span>
+            <button class="pill chip on">😊</button><button class="pill chip">🙂</button><button class="pill chip">😐</button><button class="pill chip">😮‍💨</button>
+          </div>
+        </div>
+        <p style="font-size:14px;margin:16px 0 8px" class="muted">Suggested break: <b style="color:rgb(var(--ink))">10 min</b></p>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <button class="pill btn-rest">☕ Start break</button><button class="pill btn-ghost">▶ Keep going</button><button class="pill btn-ghost">Skip</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Focus screen -->
+    <section class="frame">
+      <div class="cap"><span class="num">3</span><b>Focus screen: “Up next” and Jot</b></div>
+      <p class="why">The “next:” line comes back as a suggestion, never a task by itself. Jot sits beside “side timer”.</p>
+      <div style="padding:14px 6px">
+        <div class="sticky" style="padding:22px 20px 18px;text-align:center">
+          <div class="washi"></div>
+          <img class="pomo" src="../assets/pomo-smile.png" width="96" style="margin:0 auto" alt="" />
+          <div class="display" style="font-size:64px;font-weight:600;line-height:1;margin-top:6px;letter-spacing:-1px">10:00</div>
+          <div style="font-size:13px;margin:8px 0 14px"><b>Short break</b> <span class="muted">· Statistics</span></div>
+          <button class="pill btn-rest">▶ Start break</button>
+        </div>
+        <div class="sticky new" style="margin:22px 18px 0;padding:12px 14px;transform:rotate(-.6deg);background:rgb(var(--halo) / .35)">
+          <div class="row between">
+            <span class="label">up next</span><button class="pill btn-ghost" style="padding:2px 6px" aria-label="Put away">✕</button>
+          </div>
+          <div class="hand" style="font-size:22px;line-height:1.2;margin:2px 0 2px">practice problems 4.4</div>
+          <button class="pill btn-ghost new-outline" data-open="s0" style="padding:3px 6px;margin:0 0 8px -6px;font-size:12px">from your 10:03 wrap-up ›</button>
+          <div class="row" style="gap:6px;flex-wrap:wrap"><button class="pill btn-soft" style="padding:8px 12px">▶ Focus on this</button><button class="pill btn-ghost">+ Make it a task</button></div>
+        </div>
+        <div class="row" style="justify-content:center;gap:10px;margin-top:18px">
+          <button class="pill btn-soft">+ side timer</button>
+          <button class="pill btn-soft new-outline" id="jotBtn">✎ jot</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Jot sheet -->
+    <section class="frame">
+      <div class="cap"><span class="num">4</span><b>The jot sheet</b></div>
+      <p class="why">One line that grows as you write, as long as you like. Start a line with <b>next:</b> or <b>tomorrow:</b> and it turns red as you type; on save it moves into the plan line below. <b>⤢</b> opens the same sheet as a full page for longer thoughts. Try adding it: it lands on the timeline below.</p>
+      <div class="sheet" id="jotSheet">
+        <div class="row between">
+          <div class="display" style="font-size:20px;font-weight:600">A line for the page</div>
+          <div class="row" style="gap:4px">
+            <button class="pill chip" title="Change the time">🕑 <span id="jotTime">12:40</span></button>
+            <button class="pill btn-ghost new-outline" id="jotExpand" title="Write on a full page" aria-label="Write on a full page">⤢</button>
+          </div>
+        </div>
+        <div class="row" style="align-items:flex-start;gap:12px;margin-top:12px">
+          <div class="lined" style="flex:1;border:1px solid rgb(var(--rule));border-radius:14px;background-color:rgb(var(--sheet));padding:4px 12px 8px;background-position-y:4px">
+            <textarea class="line" id="jotText" rows="1" placeholder="what just happened? what's next?">quick call with Sam, then straight back to the essay
+next: rewrite the intro</textarea>
+            <div class="row" style="gap:6px;position:relative">
+              <span class="hand" style="font-size:20px;color:rgb(var(--tomato))" id="nextLabel">next:</span>
+              <input class="line" id="jotNext" placeholder="(optional)" value="" />
+              <span class="from-text" id="fromText" style="position:absolute;right:0;top:-9px;background:rgb(var(--sheet));padding:0 4px" hidden>from your text ↑</span>
+            </div>
+          </div>
+          <div style="position:relative;flex:none">
+            <img class="pomo" src="../assets/pomo-smile.png" width="62" alt="" />
+            <span style="position:absolute;right:-6px;bottom:2px;font-size:22px;transform:rotate(12deg)">✏️</span>
+          </div>
+        </div>
+        <div class="row moods" id="jotMoods" style="gap:6px;margin-top:12px">
+          <span class="label" style="margin-right:4px">feeling</span>
+          <button class="pill chip" data-m="great">😊</button><button class="pill chip" data-m="good">🙂</button><button class="pill chip" data-m="meh">😐</button><button class="pill chip on" data-m="tough">😮‍💨</button>
+        </div>
+        <div class="row" style="margin-top:16px;gap:8px">
+          <button class="pill btn-primary" id="jotAdd">✎ Add to the page</button>
+          <button class="pill btn-ghost" id="jotCancel">Cancel</button>
+        </div>
+        <p class="hand muted" style="font-size:17px;margin:12px 0 0">this lands in “unlogged 1h 25m”. it won't count as focus, it just explains the gap.</p>
+      </div>
+    </section>
+
+    <!-- 5. First line / close the page -->
+    <section class="frame">
+      <div class="cap"><span class="num">5</span><b>First line &amp; close the page</b></div>
+      <p class="why">In-app only, once a day each, one tap to dismiss. Ignoring them is the same as dismissing them.</p>
+      <div class="stack" style="padding:10px 4px">
+        <div class="sticky" style="padding:14px;display:flex;gap:12px;align-items:flex-start;transform:rotate(-.5deg)">
+          <img class="pomo" src="../assets/pomo-smile.png" width="54" alt="" />
+          <div style="flex:1">
+            <div class="hand" style="font-size:21px;line-height:1.15">Good morning! First line of the day?</div>
+            <div class="lined" style="margin-top:6px;border-radius:10px;background-color:rgb(var(--sheet));border:1px solid rgb(var(--rule));padding:0 10px">
+              <input class="line" placeholder="what's on your mind, what you hope to get to" />
+            </div>
+            <div class="row" style="gap:4px;margin-top:8px"><button class="pill btn-soft" style="padding:7px 12px">Write it</button><button class="pill btn-ghost">Not today</button></div>
+          </div>
+        </div>
+        <div class="sticky" style="padding:14px;display:flex;gap:12px;align-items:flex-start;transform:rotate(.6deg);margin-top:22px">
+          <img class="pomo" src="../assets/pomo-smile.png" width="54" alt="" style="filter:saturate(.85)" />
+          <div style="flex:1">
+            <div class="hand" style="font-size:21px;line-height:1.15">You focused 3h 42m today. Close today's page?</div>
+            <div class="lined" style="margin-top:6px;border-radius:10px;background-color:rgb(var(--sheet));border:1px solid rgb(var(--rule));padding:0 10px">
+              <input class="line" value="good day overall, the afternoon dragged" />
+              <div class="row" style="gap:6px"><span class="hand" style="font-size:20px;color:rgb(var(--tomato))">tomorrow:</span><input class="line" value="4.5 + email Ms. Rahman" /></div>
+            </div>
+            <div class="row" style="gap:4px;margin-top:8px"><button class="pill btn-soft" style="padding:7px 12px">Close the page</button><button class="pill btn-ghost">Later</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Share page -->
+    <section class="frame">
+      <div class="cap"><span class="num">6</span><b>Share my page, with margins</b></div>
+      <p class="why">“Include my margins” is off by default and not remembered, because a shared picture can travel. A picture can't be tapped, so long lines are cut to their first line with “…”.</p>
+      <div class="row" style="align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <div class="notebook">
+          <div style="position:absolute;left:72px;top:14px;right:14px">
+            <div class="display" style="font-size:20px;font-weight:600">Tuesday, Dec 15</div>
+            <div class="hand" style="font-size:17px;color:rgb(var(--tomato))">3h 42m focused · 6 sessions</div>
+            <div style="display:flex;gap:3px;margin-top:10px;height:16px">
+              <i style="flex:48;background:rgb(var(--tomato));border-radius:3px"></i><i style="flex:41;border:1.5px dashed rgb(var(--ink)/.3);border-radius:3px"></i>
+              <i style="flex:25;background:rgb(var(--tomato));border-radius:3px"></i><i style="flex:7;background:rgb(var(--leaf)/.7);border-radius:3px"></i>
+              <i style="flex:49;background:rgb(var(--tomato));border-radius:3px"></i><i style="flex:85;border:1.5px dashed rgb(var(--ink)/.3);border-radius:3px"></i>
+              <i style="flex:50;background:rgb(var(--tomato));border-radius:3px"></i><i style="flex:50;background:rgb(var(--tomato));border-radius:3px"></i>
+            </div>
+          </div>
+          <div class="hand" style="position:absolute;left:4px;width:52px;top:112px;font-size:13px;line-height:22px;text-align:right;color:rgb(var(--ink)/.55)">
+            9:12<br><br>10:41<br><br>13:28<br><br><br>18:30
+          </div>
+          <div class="hand" style="position:absolute;left:72px;right:14px;top:112px;font-size:17px;line-height:22px">
+            nervous about the quiz, start with ch. 4<br><br>
+            fell into YouTube for a bit, back now<br><br>
+            lunch ran long. that's fine<br><br><br>
+            good day overall. tomorrow: 4.5
+          </div>
+          <div class="hand" style="position:absolute;bottom:10px;right:14px;font-size:13px;color:rgb(var(--ink)/.45)">made with Promodoro 🍅</div>
+        </div>
+        <div class="card" style="padding:14px;flex:1;min-width:180px">
+          <div class="row between new"><span style="font-size:14px">Include my margins</span><button class="switch sm on"></button></div>
+          <div class="row between" style="margin-top:12px"><span style="font-size:14px">Show subject names</span><button class="switch sm on"></button></div>
+          <p class="hand muted" style="font-size:16px;margin:12px 0 0">up to six lines, down the margin.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Timeline -->
+    <section class="frame wide">
+      <div class="cap"><span class="num">7</span><b>Timeline: the gaps get a voice, not a score</b></div>
+      <p class="why">Each line is an ink tick above the lanes (dot = mood). Lines in a dashed gap explain it without claiming it. On “The page”, long lines show two lines and <b>read more ›</b>. <b>Tap any tick or row</b> to open the day's page at that line (panel 9).</p>
+      <div class="card" style="overflow:hidden">
+        <div class="row between" style="padding:10px 14px">
+          <span class="hand muted" style="font-size:19px">drag across a dashed gap to claim it</span>
+          <span class="muted" style="font-size:13px">Tuesday</span>
+        </div>
+        <div class="strip-wrap"><div class="strip" id="strip"></div></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:rgb(var(--tomato))"></i>timed focus</span>
+        <span><i style="background:rgb(var(--leaf)/.7)"></i>break</span>
+        <span><i style="border:1.5px dashed rgb(var(--ink)/.3)"></i>unlogged</span>
+        <span class="new" style="margin-left:46px"><i style="width:2px;background:rgb(var(--ink)/.5)"></i>margin line</span>
+        <span><span class="dot great"></span> great <span class="dot good"></span> good <span class="dot meh"></span> meh <span class="dot tough"></span> tough</span>
+      </div>
+      <div class="card">
+        <div class="row between" style="padding:12px 16px;border-bottom:1px solid rgb(var(--rule))">
+          <b class="display" style="font-size:17px">The page</b>
+          <span class="row" style="gap:10px"><span style="color:rgb(var(--tomato));font-size:15px">3h 42m focused</span><button class="pill btn-soft new-outline" data-open="day" style="padding:6px 12px;font-size:13px">📖 Today's margins</button></span>
+        </div>
+        <div class="page-list" id="pageList"></div>
+      </div>
+    </section>
+
+    <!-- 8. Stickers -->
+    <section class="frame wide">
+      <div class="cap"><span class="num">8</span><b>Three new stickers</b></div>
+      <p class="why">They celebrate the habit. None of them count days in a row.</p>
+      <div class="row" style="gap:18px;flex-wrap:wrap;align-items:flex-start">
+        <div class="stk" style="transform:rotate(-3deg)"><img class="pomo" src="../assets/pomo-smile.png" alt="" /><b>Thinking out loud</b><p>Your first line in the margins.</p></div>
+        <div class="stk" style="transform:rotate(2deg)"><img class="pomo" src="../assets/pomo-smile.png" alt="" style="filter:hue-rotate(-8deg)" /><b>Wrote it down</b><p>You noticed where the time went and said so. That's the hard part.</p></div>
+        <div class="stk" style="transform:rotate(-1.5deg)"><img class="pomo" src="../assets/pomo-smile.png" alt="" /><b>Closing the page</b><p>A day, wrapped up in your own words.</p></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 9. The day's page -->
+  <section class="frame" style="margin-top:34px">
+    <div class="cap"><span class="num">9</span><b>One page per day</b></div>
+    <p class="why">Each day has a single page holding all of that day's margins, written top to bottom like a diary page, with sessions and unlogged gaps stamped between them. Wherever a line shows up (timeline tick, The page, Up next, a session's note), a tap opens <b>that day's page</b>, scrolled to the line and highlighted. ‹ › turn to the day before or after. Tap a line on the page to edit it; today's page ends with a place to write.</p>
+    <div class="row new" style="gap:8px;flex-wrap:wrap;margin-left:36px">
+      <button class="pill btn-soft" data-open="day">Open today's page</button>
+      <button class="pill btn-soft" data-open="j1">Open it at the YouTube line</button>
+      <button class="pill btn-soft" data-open="j1" data-full="1">…as a full page (phone)</button>
+    </div>
+  </section>
+
+  <div class="overlay" id="reader" hidden>
+    <div class="reader" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+      <div class="r-head">
+        <div>
+          <span class="label">margins</span>
+          <div class="display" style="font-size:22px;font-weight:600" id="rTitle">Tuesday, Dec 15</div>
+          <div class="muted" style="font-size:13px" id="rSum"></div>
+        </div>
+        <div class="row" style="gap:2px">
+          <button class="pill btn-ghost" id="rFull" title="Full page" aria-label="Full page">⤢</button>
+          <button class="pill btn-ghost" id="rClose" title="Close" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div class="r-page" id="rPage"><div class="dp" id="rBody"></div></div>
+      <div class="r-foot">
+        <button class="pill btn-ghost" id="rPrev">‹ <span></span></button>
+        <span class="hand muted" style="font-size:16px">tap a line to change it</span>
+        <button class="pill btn-ghost" id="rNextBtn"><span></span> ›</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Draft only. Pomo's pose and the sticker art would use the existing Pomo SVG moods and accessories in the app.</footer>
+</div>
+
+<script>
+  // ---- theme + marks ----
+  const root = document.documentElement;
+  const thPaper = document.getElementById('thPaper'), thMid = document.getElementById('thMid');
+  thPaper.onclick = () => { root.removeAttribute('data-theme'); thPaper.classList.add('on'); thMid.classList.remove('on'); };
+  thMid.onclick = () => { root.setAttribute('data-theme', 'midnight'); thMid.classList.add('on'); thPaper.classList.remove('on'); };
+  const marks = document.getElementById('marks');
+  marks.onclick = () => { document.body.classList.toggle('hide-marks'); marks.classList.toggle('on'); };
+
+  // ---- switches ----
+  document.querySelectorAll('.switch').forEach((s) => s.addEventListener('click', () => s.classList.toggle('on')));
+  const mSwitch = document.getElementById('mSwitch'), mOpts = document.getElementById('mOpts');
+  mSwitch.addEventListener('click', () => { mOpts.style.display = mSwitch.classList.contains('on') ? 'block' : 'none'; });
+
+  // ---- mood chips (one at a time, tap again to clear) ----
+  document.querySelectorAll('.moods').forEach((g) => g.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+    const was = c.classList.contains('on');
+    g.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'));
+    if (!was) c.classList.add('on');
+  })));
+
+  // ---- the day ----
+  const H = 60, PX = 72, START = 8.5 * H, END = 19.5 * H;        // minutes since midnight, px per hour
+  const m = (h, mi) => h * H + mi;
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  const dur = (d) => (d >= 60 ? `${Math.floor(d / 60)}h ${d % 60 ? (d % 60) + 'm' : ''}` : `${d}m`).trim();
+  const MOOD = { great: '😊 great', good: '🙂 good', meh: '😐 meh', tough: '😮‍💨 tough' };
+  const sessions = [
+    { a: m(9, 15), b: m(10, 3), kind: 'focus', subj: 'Statistics', color: '#EE6B6E', next: 'practice problems 4.4', mood: 'great',
+      note: 'worked through 4.1 – 4.3, finally get variance.\nthe trick was remembering it\'s the average of the squared distances, not the distances themselves. wrote a little cheat card for it.' },
+    { a: m(10, 44), b: m(11, 9), kind: 'focus', subj: 'Statistics', color: '#EE6B6E' },
+    { a: m(11, 9), b: m(11, 16), kind: 'brk' },
+    { a: m(11, 16), b: m(12, 5), kind: 'focus', subj: 'Essay', color: '#7AA7E0', note: 'intro is messy but it exists' },
+    { a: m(13, 30), b: m(14, 20), kind: 'focus', subj: 'Essay', color: '#7AA7E0' },
+    { a: m(14, 20), b: m(14, 30), kind: 'brk' },
+    { a: m(14, 30), b: m(15, 20), kind: 'focus', subj: 'Statistics', color: '#EE6B6E', next: '4.5 tomorrow' },
+  ];
+  const jots = [
+    { t: m(9, 12), kind: 'open', text: 'nervous about the stats quiz, start with chapter 4', mood: 'meh' },
+    { t: m(10, 41), kind: 'jot', mood: 'tough',
+      text: 'fell into YouTube for a bit, back now.\n\nhonestly it started as one video about variance (which was actually useful) and then autoplay did the rest. not beating myself up about it. what helped last time was putting the phone in the other room, so doing that now.\n\nalso: I think I get 4.3 better than I thought. the squared differences finally clicked when the video drew them as little squares. want to redo problem 7 with that picture in my head.' },
+    { t: m(13, 28), kind: 'jot', text: "lunch ran long. that's fine", mood: 'good' },
+    { t: m(16, 10), kind: 'jot', text: 'helped mum with groceries, not coming back to the essay today' },
+    { t: m(18, 30), kind: 'close', mood: 'good', next: '4.5 + email Ms. Rahman',
+      text: 'good day overall, the afternoon dragged.\nstats feels less scary than this morning. the essay is the thing I keep avoiding, so tomorrow it goes first, before anything with numbers.' },
+  ];
+  sessions.forEach((s, i) => (s.id = 's' + i));
+  let seq = 0;
+  jots.forEach((j) => (j.id = 'j' + seq++));
+
+  const gaps = () => {
+    const f = sessions.slice().sort((x, y) => x.a - y.a), out = [];
+    for (let i = 1; i < f.length; i++) if (f[i].a - f[i - 1].b >= 5) out.push({ a: f[i - 1].b, b: f[i].a });
+    out.push({ a: f[f.length - 1].b, b: m(18, 45) });               // up to "now"
+    return out;
+  };
+  const x = (t) => ((t - START) / H) * PX;
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const inGap = (t) => gaps().find((g) => t >= g.a && t <= g.b);
+  const prefix = { open: 'first line: ', close: 'closed the page: ', jot: '' };
+  const flat = (s) => s.replace(/\s*\n+\s*/g, ' ');
+  // Typed shortcut: a line starting "next:" or "tomorrow:" becomes the entry's plan when saved.
+  let kwOn = true;
+  const KW = /^([ \t]*(next|tomorrow)[ \t]*:)(.*)$/i;
+  function parseKw(text) {
+    if (!kwOn) return { text, next: undefined, tomorrow: false };
+    const keep = []; let next, tomorrow = false;
+    for (const line of text.split('\n')) {
+      const k = line.match(KW);
+      if (k && k[3].trim()) { next = k[3].trim(); tomorrow = k[2].toLowerCase() === 'tomorrow'; } else keep.push(line);
+    }
+    return { text: keep.join('\n').replace(/\s+$/, ''), next, tomorrow };
+  }
+  const hlHtml = (v) => v.split('\n').map((line) => {
+    const k = kwOn && line.match(KW);
+    return k ? `<span class="kw">${esc(k[1])}</span><span class="kwl">${esc(k[3])}</span>` : esc(line);
+  }).join('\n') + '\n';
+  function attachHL(ta) {
+    if (ta.parentElement.classList.contains('hl')) return;
+    const w = document.createElement('div'); w.className = 'hl'; ta.before(w);
+    const mir = document.createElement('div'); mir.className = 'mirror'; mir.setAttribute('aria-hidden', 'true');
+    w.append(mir, ta);
+    const cs = getComputedStyle(ta);
+    for (const k of ['fontFamily', 'fontSize', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'letterSpacing']) mir.style[k] = cs[k];
+    ta._hl = () => (mir.innerHTML = hlHtml(ta.value));
+    ta.addEventListener('input', ta._hl); ta._hl();
+  }
+  const withNext = (t, n, tm) => (n ? (t ? t + '\n' : '') + (tm ? 'tomorrow: ' : 'next: ') + n : t);
+  const isLong = (s) => s.length > 90 || s.includes('\n');
+  const firstLine = (s, n = 56) => { const l = s.split('\n')[0]; return l.length > n ? l.slice(0, n - 1) + '…' : l + (s.includes('\n') ? ' …' : ''); };
+
+  // Everything the reader can open, in the order The page shows it (sessions by start time).
+  const readable = () => [
+    ...sessions.filter((s) => s.note || s.next).map((s) => ({ t: s.a, id: s.id, s })),
+    ...jots.map((j) => ({ t: j.t, id: j.id, j })),
+  ].sort((p, q) => p.t - q.t);
+
+  function render() {
+    const strip = document.getElementById('strip');
+    strip.style.width = `${x(END) + 10}px`;
+    let h = '';
+    for (let hr = 9; hr <= 19; hr++) h += `<div class="hour" style="left:${x(hr * H)}px"><span>${hr > 12 ? hr - 12 : hr}${hr >= 12 ? 'pm' : 'am'}</span></div>`;
+    for (const g of gaps()) h += `<div class="gap" style="left:${x(g.a)}px;width:${x(g.b) - x(g.a)}px">${x(g.b) - x(g.a) > 70 ? 'unlogged ' + dur(g.b - g.a) : ''}</div>`;
+    for (const s of sessions) h += `<div class="blk ${s.kind}" style="left:${x(s.a)}px;width:${x(s.b) - x(s.a)}px"></div>`;
+    jots.forEach((j, i) => {
+      h += `<div class="tick${i === 1 ? ' show' : ''}" data-open="${j.id}" style="left:${x(j.t)}px" title=""><span class="dot ${j.mood || ''}"></span>`
+        + `<span class="tip">${fmt(j.t)} · ${esc(prefix[j.kind] + firstLine(j.text))}${isLong(j.text) ? '<small>tap to read</small>' : ''}</span></div>`;
+    });
+    strip.innerHTML = h;
+
+    const rows = [
+      ...sessions.filter((s) => s.kind === 'focus').map((s) => ({ t: s.a, s })),
+      ...jots.map((j) => ({ t: j.t, j })),
+    ].sort((p, q) => p.t - q.t);
+    document.getElementById('pageList').innerHTML = rows.map(({ s, j }) => {
+      if (s) {
+        const open = s.note || s.next;
+        return `<div class="pl${open ? ' open' : ''}"${open ? ` data-open="${s.id}"` : ''}><span class="t">${fmt(s.a)}</span><div>
+          <div><span class="swatch" style="background:${s.color}"></span><b>Focus · ${s.subj}</b> <span class="sub">${fmt(s.a)} – ${fmt(s.b)}</span></div>
+          ${s.note ? `<div class="hand clamp" style="font-size:18px;margin-top:2px">“${esc(flat(s.note))}”</div>${isLong(s.note) ? '<span class="more">read more ›</span>' : ''}` : ''}
+          ${s.next ? `<div class="next"><b>next:</b> ${esc(s.next)}</div>` : ''}
+        </div><span class="display" style="font-weight:600">${dur(s.b - s.a)}</span></div>`;
+      }
+      const g = inGap(j.t);
+      return `<div class="pl jot open" data-open="${j.id}"><span class="t">${fmt(j.t)}</span><div>
+          <div class="txt clamp">✎ ${j.kind !== 'jot' ? `<span style="color:rgb(var(--ink)/.55)">${prefix[j.kind]}</span>` : ''}${esc(flat(j.text))}</div>
+          ${isLong(j.text) ? '<span class="more">read more ›</span>' : ''}
+          ${j.next ? `<div class="next"><b>${j.kind === 'close' || j.tomorrow ? 'tomorrow' : 'next'}:</b> ${esc(j.next)}</div>` : ''}
+        </div><span class="row" style="gap:8px">${g ? `<span class="ingap">in unlogged ${dur(g.b - g.a)}</span>` : ''}${j.mood ? `<span class="dot ${j.mood}"></span>` : ''}</span></div>`;
+    }).join('');
+  }
+  render();
+
+  // ---- the day's page: one page per day, opened from anywhere a line appears ----
+  const reader = document.getElementById('reader');
+  const R = (id) => document.getElementById(id);
+  // Monday is only here so ‹ › has a day to turn to.
+  const monday = {
+    title: 'Monday, Dec 14', sum: '1h 40m focused',
+    entries: [
+      { k: 'jot', t: m(8, 50), kind: 'open', text: 'slept badly, going easy today', mood: 'meh' },
+      { k: 'ses', a: m(9, 30), b: m(10, 20), subj: 'Essay', color: '#7AA7E0', note: 'outline done. three points, not five.' },
+      { k: 'gap', a: m(10, 20), b: m(15, 0) },
+      { k: 'jot', t: m(14, 5), kind: 'jot', text: 'library was packed, came home instead' },
+      { k: 'ses', a: m(15, 0), b: m(15, 50), subj: 'Statistics', color: '#EE6B6E' },
+      { k: 'jot', t: m(21, 10), kind: 'close', text: 'small day. still a day.', mood: 'good' },
+    ],
+  };
+  const DAYS = ['mon', 'tue'];
+  let day = 'tue', editingId = null, lastFocus = null;
+
+  function tuesday() {
+    const out = [
+      ...sessions.filter((s) => s.kind === 'focus').map((s) => ({ k: 'ses', t: s.a, a: s.a, b: s.b, subj: s.subj, color: s.color, note: s.note, next: s.next, mood: s.mood, id: s.id, ref: s })),
+      ...gaps().map((g) => ({ k: 'gap', t: g.a, a: g.a, b: g.b })),
+      ...jots.map((j) => ({ k: 'jot', ...j, ref: j })),
+    ];
+    // a gap sorts just before the lines written inside it
+    return out.sort((p, q) => (p.t ?? p.a) - (q.t ?? q.a) || (p.k === 'gap' ? -1 : 1));
+  }
+  const focusTotal = () => sessions.filter((s) => s.kind === 'focus').reduce((n, s) => n + s.b - s.a, 0);
+
+  function entryHtml(e) {
+    const moodE = e.mood ? `<span class="mood" title="${e.mood}">${MOOD[e.mood].split(' ')[0]}</span>` : '';
+    if (e.k === 'gap') return `<div class="de"><div class="r-time">${fmt(e.a)}</div><div class="body"><div class="stamp gapst"><span>unlogged ${dur(e.b - e.a)}</span></div></div></div>`;
+    if (e.k === 'ses') {
+      const has = e.note || e.next;
+      return `<div class="de${has ? ' note' : ''}"${e.id ? ` data-id="${e.id}"` : ''}><div class="r-time">${fmt(e.a)}</div><div class="body">
+        <div class="stamp"><span class="swatch" style="background:${e.color}"></span>Focus · ${e.subj} · ${dur(e.b - e.a)}</div>
+        ${editingId && editingId === e.id ? editor(withNext(e.note || '', e.next, false), false) : `${e.note ? `<div class="r-text">${esc(e.note)}${moodE}</div>` : ''}${e.next ? `<div class="r-next"><b>next:</b> ${esc(e.next)}</div>` : ''}`}
+      </div></div>`;
+    }
+    const time = e.t;
+    return `<div class="de jot"${e.id ? ` data-id="${e.id}"` : ''}><div class="r-time">${fmt(time)}</div><div class="body">
+      ${editingId && editingId === e.id ? editor(withNext(e.text, e.next, e.kind === 'close' || e.tomorrow), true) : `<div class="r-text">${e.kind !== 'jot' ? `<span class="pre">${prefix[e.kind]}</span>` : ''}${esc(e.text)}${moodE}</div>
+      ${e.next ? `<div class="r-next"><b>${e.kind === 'close' || e.tomorrow ? 'tomorrow' : 'next'}:</b> ${esc(e.next)}</div>` : ''}`}
+    </div></div>`;
+  }
+  const editor = (text, canDelete) => `<textarea class="ed">${esc(text)}</textarea><div class="acts">
+      <button class="pill btn-soft" data-act="save">Save</button><button class="pill btn-ghost" data-act="cancel">Cancel</button>
+      ${canDelete ? '<button class="pill btn-ghost" data-act="del" style="color:rgb(var(--tomato))">Delete</button>' : ''}</div>`;
+
+  function paint(hitId) {
+    const isTue = day === 'tue';
+    const entries = isTue ? tuesday() : monday.entries;
+    R('rTitle').textContent = isTue ? 'Tuesday, Dec 15 · today' : monday.title;
+    const nLines = entries.filter((e) => e.k === 'jot' || (e.k === 'ses' && e.note)).length;
+    R('rSum').textContent = `${isTue ? dur(focusTotal()) + ' focused' : monday.sum} · ${nLines} lines`;
+    R('rBody').innerHTML = entries.map(entryHtml).join('')
+      + (isTue ? `<div class="de write"><div class="r-time">now</div><div class="body"><textarea class="ed" id="rWrite" rows="1" placeholder="write a line…"></textarea></div></div>` : '');
+    const i = DAYS.indexOf(day), p = DAYS[i - 1], n = DAYS[i + 1];
+    R('rPrev').style.visibility = p ? 'visible' : 'hidden';
+    R('rNextBtn').style.visibility = n ? 'visible' : 'hidden';
+    if (p) R('rPrev').querySelector('span').textContent = 'Mon, Dec 14';
+    if (n) R('rNextBtn').querySelector('span').textContent = 'Tue, Dec 15';
+    R('rBody').querySelectorAll('textarea').forEach((ta) => {
+      const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+      ta.addEventListener('input', grow); grow();
+      attachHL(ta);
+    });
+    const ed = R('rBody').querySelector('.de textarea.ed:not(#rWrite)');
+    if (ed) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
+    if (hitId) {
+      const el = R('rBody').querySelector(`[data-id="${hitId}"]`);
+      if (el) {
+        el.classList.add('hit');
+        requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
+        setTimeout(() => el.classList.remove('hit'), 1600);
+      }
+    } else R('rPage').scrollTop = 0;
+  }
+  const goDay = (d) => { day = d; editingId = null; paint(); };
+  R('rPrev').onclick = () => goDay(DAYS[DAYS.indexOf(day) - 1]);
+  R('rNextBtn').onclick = () => goDay(DAYS[DAYS.indexOf(day) + 1]);
+
+  // Tap a line to edit it in place; Save / Cancel / Delete; the last line writes a new one.
+  R('rBody').addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-act]');
+    const row = ev.target.closest('.de[data-id]');
+    if (act && row) {
+      const id = row.dataset.id, s = sessions.find((x) => x.id === id), j = jots.find((x) => x.id === id);
+      if (act.dataset.act === 'save') {
+        const v = parseKw(row.querySelector('textarea').value.replace(/\s+$/, ''));
+        if (s) { s.note = v.text || undefined; s.next = v.next; }
+        else if (v.text || v.next) { j.text = v.text; j.next = v.next; j.tomorrow = v.tomorrow; }
+      }
+      if (act.dataset.act === 'del' && j) {
+        if (!confirm('Delete this line? It goes from every device you sync with.')) return;
+        jots.splice(jots.indexOf(j), 1);
+      }
+      editingId = null; render(); paint();
+      return;
+    }
+    if (row && day === 'tue' && editingId !== row.dataset.id) { editingId = row.dataset.id; paint(); }
+  });
+  R('rBody').addEventListener('keydown', (ev) => {
+    if (ev.target.id !== 'rWrite' || ev.key !== 'Enter' || ev.shiftKey) return;
+    ev.preventDefault();
+    const v = parseKw(ev.target.value.trim());
+    if (!v.text && !v.next) return;
+    const id = 'j' + seq++;
+    jots.push({ id, t: m(18, 40), kind: 'jot', text: v.text, next: v.next, tomorrow: v.tomorrow });
+    jots.sort((p, q) => p.t - q.t);
+    render(); paint(id);
+    R('rWrite').focus();
+  });
+
+  function open(id, full) {
+    lastFocus = document.activeElement;
+    reader.classList.toggle('full', !!full || innerWidth < 640);
+    reader.hidden = false;
+    day = 'tue'; editingId = null;
+    paint(id === 'day' ? null : id);
+    if (id === 'day') R('rClose').focus();
+  }
+  function close() { reader.hidden = true; editingId = null; lastFocus && lastFocus.focus && lastFocus.focus(); }
+  R('rClose').onclick = close;
+  R('rFull').onclick = () => reader.classList.toggle('full');
+  reader.addEventListener('click', (ev) => { if (ev.target === reader) close(); });
+  document.addEventListener('keydown', (ev) => {
+    if (reader.hidden) { if (ev.key === 'Escape' && jotSheet.classList.contains('jot-full')) jotSheet.classList.remove('jot-full'); return; }
+    if (ev.key === 'Escape') { if (editingId) { editingId = null; paint(); } else close(); }
+    if (ev.target.tagName === 'TEXTAREA') return;
+    if (ev.key === 'ArrowLeft' && R('rPrev').style.visibility !== 'hidden') R('rPrev').click();
+    if (ev.key === 'ArrowRight' && R('rNextBtn').style.visibility !== 'hidden') R('rNextBtn').click();
+  });
+  // One listener for every place a line appears: ticks, page rows, Up next, the demo buttons.
+  document.addEventListener('click', (ev) => {
+    const el = ev.target.closest('[data-open]');
+    if (el && !el.closest('#reader')) open(el.dataset.open, el.dataset.full);
+  });
+
+  // ---- the jot sheet: grows as you write, ⤢ for a full page, adds to the day ----
+  const jotSheet = R('jotSheet'), jotText = R('jotText');
+  const growJot = () => { jotText.style.height = 'auto'; jotText.style.height = jotText.scrollHeight + 'px'; };
+  jotText.addEventListener('input', growJot); growJot();
+  attachHL(jotText);
+  const jotNext = R('jotNext');
+  // Mirror a typed plan into the plan line as you type, so you see where it will go before saving.
+  function syncNext() {
+    const v = parseKw(jotText.value);
+    if (v.next && (jotNext.dataset.fromText || !jotNext.value)) {
+      jotNext.value = v.next; jotNext.dataset.fromText = '1';
+      R('nextLabel').textContent = v.tomorrow ? 'tomorrow:' : 'next:'; R('fromText').hidden = false;
+    } else if (!v.next && jotNext.dataset.fromText) {
+      jotNext.value = ''; delete jotNext.dataset.fromText; R('nextLabel').textContent = 'next:'; R('fromText').hidden = true;
+    }
+  }
+  jotText.addEventListener('input', syncNext); syncNext();
+  jotNext.addEventListener('input', () => { delete jotNext.dataset.fromText; R('fromText').hidden = true; });
+  R('kwSwitch').addEventListener('click', () => {
+    kwOn = R('kwSwitch').classList.contains('on');
+    document.querySelectorAll('.hl > textarea').forEach((t) => t._hl && t._hl());
+    syncNext();
+  });
+  R('jotExpand').onclick = () => { jotSheet.classList.toggle('jot-full'); growJot(); jotText.focus(); };
+  R('jotCancel').onclick = () => jotSheet.classList.remove('jot-full');
+  R('jotAdd').addEventListener('click', () => {
+    const v = parseKw(jotText.value.trim());
+    const text = v.text, typed = !!jotNext.dataset.fromText;
+    if (!text && !jotNext.value.trim()) return;
+    const [hh, mm] = R('jotTime').textContent.split(':').map(Number);
+    const on = document.querySelector('#jotMoods .chip.on');
+    const next = jotNext.value.trim();
+    jots.push({ id: 'j' + seq++, t: m(hh, mm), kind: 'jot', text, mood: on ? on.dataset.m : undefined, next: next || undefined, tomorrow: typed && v.tomorrow });
+    jots.sort((p, q) => p.t - q.t);
+    // a fresh jot goes in the afternoon gap next time, so repeated taps don't stack
+    const nt = m(hh, mm) + 37 > m(18, 20) ? m(15, 40) : m(hh, mm) + 37;
+    R('jotTime').textContent = fmt(nt);
+    jotText.value = ''; jotNext.value = ''; jotText._hl(); syncNext(); growJot();
+    jotSheet.classList.remove('jot-full');
+    render();
+    R('strip').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  R('jotBtn').addEventListener('click', () => jotText.focus());
+</script>
+</body>
+</html>

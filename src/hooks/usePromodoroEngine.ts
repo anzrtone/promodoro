@@ -488,10 +488,14 @@ class Engine {
     await this.commit([{ type: 'timer.discard', ts: Date.now(), timerId: id, data: {} } as PendingEvent]);
   };
 
-  async noteSession(sessionId: string, note?: string, mood?: Mood) {
-    await this.commit([{ type: 'timer.note', ts: Date.now(), timerId: sessionId, data: { note, mood } } as PendingEvent]);
-    if (this.state.wrap?.session.id === sessionId)
-      this.publish({ wrap: { ...this.state.wrap, session: { ...this.state.wrap.session, note, mood } } });
+  /** Margin note and mood; `plan` sets the Margins plan ("next:"), an empty `plan.next` clears it. */
+  async noteSession(sessionId: string, note?: string, mood?: Mood, plan?: { next: string; tomorrow?: boolean }) {
+    const p = plan ? { next: plan.next, nextTomorrow: !!plan.next && !!plan.tomorrow } : {};
+    await this.commit([{ type: 'timer.note', ts: Date.now(), timerId: sessionId, data: { note, mood, ...p } } as PendingEvent]);
+    if (this.state.wrap?.session.id === sessionId) {
+      const shown = plan ? { next: plan.next || undefined, nextTomorrow: (!!plan.next && plan.tomorrow) || undefined } : {};
+      this.publish({ wrap: { ...this.state.wrap, session: { ...this.state.wrap.session, note, mood, ...shown } } });
+    }
   }
 
   /** Primary button: start / pause / resume. */

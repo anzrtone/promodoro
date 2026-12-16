@@ -11,6 +11,7 @@ import { Notices, WrapSheet } from '@/components/SessionSheets';
 import { SideTimers } from '@/components/SideTimers';
 import { TaskNote } from '@/components/TaskNote';
 import { FocusMode } from '@/components/FocusMode';
+import { FocusMargins } from '@/components/margins/FocusMargins';
 
 export function FocusScreen() {
   const { showTasks } = useSettings();
@@ -19,6 +20,7 @@ export function FocusScreen() {
       <LastSessionLine />
       <Notices />
       <PromodoroCard />
+      <FocusMargins />
       <SideTimers />
       {showTasks && <TaskNote />}
       <BackupReminder />

@@ -64,7 +64,8 @@ export function append(pending: PendingEvent[]): Promise<AppendResult> {
         if (!prev && e.type === 'timer.note') {
           const s = await db.sessions.get(e.timerId);
           if (s) {
-            await db.sessions.put({ ...s, ...(e.data.note !== undefined ? { note: e.data.note } : {}), ...(e.data.mood ? { mood: e.data.mood } : {}) });
+            const plan = e.data.next !== undefined ? { next: e.data.next || undefined, nextTomorrow: e.data.next ? !!e.data.nextTomorrow || undefined : undefined } : {};
+            await db.sessions.put({ ...s, ...(e.data.note !== undefined ? { note: e.data.note } : {}), ...(e.data.mood ? { mood: e.data.mood } : {}), ...plan });
             days.add(s.day);
           }
           continue;

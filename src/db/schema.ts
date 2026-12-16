@@ -8,10 +8,11 @@
  *  sessions finished sessions (timer projections + manual + imported)
  *  daily    pre-computed per-day summaries so month/year views stay fast
  *  presets / boards (subjects) / folders / tasks / notes / stickers / settings
+ *  jots     Margins (opt-in journal): timestamped lines written between sessions
  */
 import Dexie, { type Table } from 'dexie';
 import { PREVIEW_DB, previewOn } from '@/dev/flag';
-import type { AnyEvent, Board, DailySummary, Folder, Note, Preset, Session, Sticker, Task, TimerState } from '@/engine/types';
+import type { AnyEvent, Board, DailySummary, Folder, Jot, Note, Preset, Session, Sticker, Task, TimerState } from '@/engine/types';
 
 export interface KV<T = unknown> {
   key: string;
@@ -28,7 +29,7 @@ export interface Tombstone {
 }
 
 /** Tables whose rows sync by id with last-write-wins. Sessions soft-delete, so they need no tombstones. */
-export const SYNC_ROW_TABLES = ['sessions', 'presets', 'boards', 'folders', 'tasks', 'notes', 'stickers'] as const;
+export const SYNC_ROW_TABLES = ['sessions', 'presets', 'boards', 'folders', 'tasks', 'notes', 'stickers', 'jots'] as const;
 export type SyncRowTable = (typeof SYNC_ROW_TABLES)[number];
 export type TombstoneTable = Exclude<SyncRowTable, 'sessions'>;
 
@@ -56,6 +57,7 @@ export class PromodoroDB extends Dexie {
   folders!: Table<Folder, string>;
   notes!: Table<Note, string>;
   stickers!: Table<Sticker, string>;
+  jots!: Table<Jot, string>;
   settings!: Table<KV, string>;
   tombstones!: Table<Tombstone, string>;
 
@@ -84,6 +86,10 @@ export class PromodoroDB extends Dexie {
     this.version(3).stores({
       tombstones: 'id, at',
     });
+    // v4: Margins, the opt-in journal. Lines sync like notes (updatedAt + tombstones).
+    this.version(4).stores({
+      jots: 'id, day, ts, updatedAt',
+    });
     this.installSyncHooks();
   }
 
@@ -97,6 +103,7 @@ export class PromodoroDB extends Dexie {
       ['tasks', this.tasks],
       ['notes', this.notes],
       ['stickers', this.stickers],
+      ['jots', this.jots],
     ];
     for (const [name, table] of stamped) {
       // Seed rows pass updatedAt: 0 explicitly so they always lose to a real edit.

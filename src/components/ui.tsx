@@ -6,7 +6,7 @@ export function cx(...c: Array<string | false | null | undefined>) {
   return c.filter(Boolean).join(' ');
 }
 
-export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; wide?: boolean }) {
+export function Sheet({ open, onClose, title, children, wide, full, actions }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; wide?: boolean; full?: boolean; actions?: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -27,16 +27,19 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
       <div className="absolute inset-0 bg-ink/25 backdrop-blur-[1px]" onClick={onClose} />
       <div
         className={cx(
-          'relative max-h-[92vh] w-full overflow-y-auto rounded-t-sheet border border-rule bg-paper p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-lift animate-pop sm:rounded-sheet sm:pb-6',
-          wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
+          'relative w-full overflow-y-auto border border-rule bg-paper p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] shadow-lift animate-pop sm:pb-6',
+          full ? 'h-full max-h-none safe-pt sm:max-w-none' : cx('max-h-[92vh] rounded-t-sheet sm:rounded-sheet', wide ? 'sm:max-w-2xl' : 'sm:max-w-md'),
         )}
       >
-        <div className="washi" />
+        {!full && <div className="washi" />}
         <div className="mb-3 flex items-start justify-between gap-3">
           {title ? <h2 className="font-display text-xl font-semibold">{title}</h2> : <span />}
-          <button className="btn-ghost -mr-2 -mt-1 !p-2" onClick={onClose} aria-label="Close">
-            <X size={18} />
-          </button>
+          <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
+            {actions}
+            <button className="btn-ghost !p-2" onClick={onClose} aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
         </div>
         {children}
       </div>

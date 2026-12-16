@@ -4,7 +4,7 @@
  * file or an interrupted write never leaves the database half-imported.
  */
 import { importKey, isLikelyDuplicate, rowToSession, sessionsToCSV, type ImportRow } from '@/engine/csv';
-import type { AnyEvent, Board, Folder, Note, Preset, Session, Sticker, Task } from '@/engine/types';
+import type { AnyEvent, Board, Folder, Jot, Note, Preset, Session, Sticker, Task } from '@/engine/types';
 import { db, flushTombstones, skipSyncStamping, type KV, type Tombstone } from './schema';
 import { append, recomputeAllDays } from './repo';
 import type { PendingEvent } from '@/engine/timer';
@@ -27,6 +27,8 @@ export interface Backup {
   folders: Folder[];
   notes: Note[];
   stickers: Sticker[];
+  /** Margins lines. Added later; older backups don't have them. */
+  jots: Jot[];
   settings: KV[];
   /** Grave markers for deleted subjects, notes, tasks…, so deletes survive a device sync. */
   tombstones: Tombstone[];
@@ -52,6 +54,7 @@ export async function buildBackup(): Promise<Backup> {
     folders: await db.folders.toArray(),
     notes: await db.notes.toArray(),
     stickers: await db.stickers.toArray(),
+    jots: await db.jots.toArray(),
     // Never export the supporter key, install ids, sync code, folders or study circles: backups get shared around.
     settings: (await db.settings.toArray()).map(stripDeviceSettings),
     tombstones: await db.tombstones.toArray(),
@@ -98,6 +101,7 @@ export function parseBackup(text: string): Backup {
     folders: arr(b.folders),
     notes: arr(b.notes),
     stickers: arr(b.stickers),
+    jots: arr(b.jots).filter((j) => j && typeof j.id === 'string' && Number.isFinite(j.ts) && typeof j.text === 'string'),
     settings: arr(b.settings),
     tombstones: arr(b.tombstones),
   };
@@ -116,7 +120,7 @@ export async function importJSON(text: string, mode: 'merge' | 'replace'): Promi
     const r = await mergeBackup(b, { honorDeletes: false });
     return { sessions: r.sessions, events: r.events };
   }
-  const tables = [db.events, db.timers, db.sessions, db.daily, db.presets, db.boards, db.tasks, db.folders, db.notes, db.stickers, db.settings, db.tombstones];
+  const tables = [db.events, db.timers, db.sessions, db.daily, db.presets, db.boards, db.tasks, db.folders, db.notes, db.stickers, db.jots, db.settings, db.tombstones];
   await db.transaction('rw', tables, async () => {
     skipSyncStamping();
     const hereRow = await db.settings.get('app');
@@ -129,6 +133,7 @@ export async function importJSON(text: string, mode: 'merge' | 'replace'): Promi
     await db.folders.bulkPut(b.folders);
     await db.notes.bulkPut(b.notes);
     await db.stickers.bulkPut(b.stickers);
+    await db.jots.bulkPut(b.jots);
     await db.tombstones.bulkPut(b.tombstones);
     // Device-specific settings (supporter key, folders, sync pairing, survey and user-count state) stay with this device.
     const here = hereRow?.value as Partial<AppSettings> | undefined;
@@ -165,7 +170,7 @@ export async function importJSON(text: string, mode: 'merge' | 'replace'): Promi
  * Sync is switched off, since a still-paired device would otherwise hand the data straight back.
  */
 export async function wipeEverything(): Promise<void> {
-  const tables = [db.events, db.timers, db.sessions, db.daily, db.presets, db.boards, db.tasks, db.folders, db.notes, db.stickers, db.settings, db.tombstones];
+  const tables = [db.events, db.timers, db.sessions, db.daily, db.presets, db.boards, db.tasks, db.folders, db.notes, db.stickers, db.jots, db.settings, db.tombstones];
   await db.transaction('rw', tables, async () => {
     skipSyncStamping();
     const here = (await db.settings.get('app'))?.value as Partial<AppSettings> | undefined;

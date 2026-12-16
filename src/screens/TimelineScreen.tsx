@@ -7,14 +7,17 @@
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useCachedLiveQuery } from '@/hooks/useCachedLiveQuery';
-import { ChevronLeft, ChevronRight, Minus, Plus, Share2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Minus, Plus, Share2 } from 'lucide-react';
 import { useViewDb } from '@/features/demo';
 import { useSettings } from '@/db/settings';
 import { focusFor, SOURCE_LABEL } from '@/engine/stats';
 import { addDays, dayStart, DAY, formatDayLabel, formatDuration, formatHours, formatTimeOfDay, HOUR, MINUTE, today, weekStart } from '@/engine/time';
 import { assignLanes, attachAnchors, findGaps, snap, type Gap } from '@/engine/timeline';
 import { snapshot } from '@/engine/timer';
-import type { Board, Session, TimerState } from '@/engine/types';
+import type { Board, Jot, Session, TimerState } from '@/engine/types';
+import { firstLine, flatten, isLong } from '@/engine/margins';
+import { openDayPage } from '@/features/margins';
+import { moodFace } from '@/components/moods';
 import { usePromodoroEngine } from '@/hooks/usePromodoroEngine';
 import { navigate, useNav } from '@/features/nav';
 import { ClaimSheet, SessionDetail, type ClaimDraft } from '@/components/SessionEditor';
@@ -131,11 +134,13 @@ function useDayData(day: string) {
   const bulk = useCachedLiveQuery(`tl:${db.name}:bulk:${day}`, () => db.sessions.where('day').equals(day).filter((s) => !!s.bulk && !s.deleted).toArray(), [db, day], []);
   const events = useCachedLiveQuery(`tl:${db.name}:events:${day}`, () => db.events.where('ts').between(from, to).toArray(), [db, from, to], []);
   const boards = useCachedLiveQuery(`tl:${db.name}:boards`, () => db.boards.toArray(), [db], []);
-  return { from, to, sessions, bulk, events, boards };
+  const marginsOn = useSettings().margins.enabled;
+  const jots = useCachedLiveQuery(`tl:${db.name}:jots:${day}:${marginsOn}`, () => (marginsOn ? db.jots.where('day').equals(day).sortBy('ts') : []), [db, day, marginsOn], [] as Jot[]);
+  return { from, to, sessions, bulk, events, boards, jots, marginsOn };
 }
 
 function DayView({ day }: { day: string }) {
-  const { from, to, sessions, bulk, events, boards } = useDayData(day);
+  const { from, to, sessions, bulk, events, boards, jots, marginsOn } = useDayData(day);
   const { timers, now } = usePromodoroEngine();
   const isToday = day === today();
   const [zoom, setZoom] = useState(() => (window.innerWidth < 640 ? 84 : 120)); // px per hour
@@ -158,7 +163,8 @@ function DayView({ day }: { day: string }) {
   const boardMap = new Map(boards.map((b) => [b.id, b]));
 
   const LANE_H = 46;
-  const TOP = 26;
+  // With Margins on, a band above the lanes holds an ink tick for each line.
+  const TOP = marginsOn ? 46 : 26;
   const height = TOP + Math.max(1, lanes) * (LANE_H + 6) + 26;
   const width = 24 * zoom;
   const x = (t: number) => ((t - from) / HOUR) * zoom;
@@ -237,7 +243,7 @@ function DayView({ day }: { day: string }) {
                 // touch-action:none lets pointer capture work on mobile without the browser
                 // stealing the gesture as a horizontal scroll (the parent has touch-pan-x).
                 style={{ left: x(g.start), width: Math.max(4, x(g.end) - x(g.start)), top: TOP - 6, height: LANE_H + 12, touchAction: 'none' }}
-                title={g.anchors.map((a) => a.text).join('\n') || 'Unlogged time'}
+                title={[...jots.filter((j) => j.ts >= g.start && j.ts <= g.end).map((j) => `${formatTimeOfDay(j.ts)} · ${firstLine(j.text || j.next || '')}`), ...g.anchors.map((a) => a.text)].join('\n') || 'Unlogged time'}
               >
                 {x(g.end) - x(g.start) > 70 && (
                   <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-hand text-[16px] text-ink/50">
@@ -274,6 +280,21 @@ function DayView({ day }: { day: string }) {
                 zoom={zoom}
               />
             ))}
+            {/* Margins: one ink tick per line; tap to open the day's page there */}
+            {jots.map((j) => (
+              <button
+                key={j.id}
+                data-block
+                className="group absolute z-[1] flex w-3 -translate-x-1/2 justify-center"
+                style={{ left: x(j.ts), top: 18, height: TOP - 20 }}
+                onClick={() => openDayPage(day, j.id)}
+                title={`${formatTimeOfDay(j.ts)} · ${firstLine(j.text || j.next || '')}${isLong(j.text) ? '\ntap to read' : ''}`}
+                aria-label={`Margin line at ${formatTimeOfDay(j.ts)}: ${firstLine(j.text || j.next || '')}`}
+              >
+                <span className="h-full w-0.5 rounded bg-ink/45 group-hover:bg-ink" />
+                <span className={cx('absolute -top-1 h-2.5 w-2.5 rounded-full ring-2 ring-creme', MOOD_DOT[j.mood ?? 'none'])} />
+              </button>
+            ))}
             {isToday && (
               <div className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-tomato" style={{ left: x(now) }}>
                 <span className="absolute -left-3 bottom-1 rounded-full bg-tomato px-1.5 text-[10px] font-bold text-white">now</span>
@@ -283,7 +304,7 @@ function DayView({ day }: { day: string }) {
         </div>
       </div>
 
-      <Legend />
+      <Legend margins={marginsOn} />
 
       {gaps.some((g) => g.anchors.length) && (
         <div className="sticky-note p-3">
@@ -314,7 +335,7 @@ function DayView({ day }: { day: string }) {
         </div>
       )}
 
-      <DayList sessions={[...sessions, ...bulk]} onOpen={setDetail} />
+      <DayList day={day} sessions={[...sessions, ...bulk]} jots={jots} gaps={gaps} margins={marginsOn} onOpen={setDetail} />
 
       <SessionDetail session={detail} onClose={() => setDetail(null)} />
       <ClaimSheet draft={claim} mode="claim" onClose={() => setClaim(null)} />
@@ -368,7 +389,9 @@ function TimelineBlock({ b, left, width, top, h, board, onClick, zoom }: { b: Bl
   );
 }
 
-function Legend() {
+const MOOD_DOT: Record<string, string> = { great: 'bg-leaf', good: 'bg-leaf/50', meh: 'bg-[#E9C85C]', tough: 'bg-margin', none: 'bg-ink/60' };
+
+function Legend({ margins }: { margins?: boolean }) {
   const item = (cls: string, label: string) => (
     <span className="flex items-center gap-1.5">
       <span className={cx('inline-block h-3 w-5 rounded', cls)} />
@@ -383,40 +406,91 @@ function Legend() {
       {item('border-2 border-dashed border-tomato', 'added by hand')}
       {item('bg-leaf', 'break')}
       {item('border-2 border-dashed border-ink/25', 'unlogged')}
+      {margins && (
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-0.5 rounded bg-ink/50" />
+          margin line
+        </span>
+      )}
     </div>
   );
 }
 
-function DayList({ sessions, onOpen }: { sessions: Session[]; onOpen: (s: Session) => void }) {
+function DayList({ day, sessions, jots, gaps, margins, onOpen }: { day: string; sessions: Session[]; jots: Jot[]; gaps: Gap[]; margins: boolean; onOpen: (s: Session) => void }) {
   const sorted = [...sessions].sort((a, b) => a.start - b.start);
   const focus = sorted.filter((s) => s.phase === 'focus').reduce((a, s) => a + s.actualMs, 0);
+  // Margins lines sit between the sessions in time order (bulk lumps have no time, so they stay first).
+  const rows: Array<{ t: number; s?: Session; j?: Jot }> = [...sorted.map((s) => ({ t: s.bulk ? -1 : s.start, s })), ...jots.map((j) => ({ t: j.ts, j }))].sort((a, b) => a.t - b.t);
   return (
     <div className="card overflow-hidden">
-      <div className="flex items-baseline justify-between border-b border-rule px-4 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-rule px-4 py-2">
         <h3 className="font-display font-semibold">The page</h3>
-        <span className="font-hand text-[19px] text-tomato">{formatDuration(focus)} focused</span>
+        <span className="flex items-center gap-2">
+          <span className="font-hand text-[19px] text-tomato">{formatDuration(focus)} focused</span>
+          {margins && (
+            <button className="chip !py-1" onClick={() => openDayPage(day)} title="Read this day's margins as one page">
+              <BookOpen size={14} /> margins
+            </button>
+          )}
+        </span>
       </div>
-      {sorted.length === 0 ? (
+      {rows.length === 0 ? (
         <Empty>A blank page. Ready for whatever today holds.</Empty>
       ) : (
         <ul className="bg-notebook [--pm-line:40px] [--pm-margin-x:64px]">
-          {sorted.map((s) => (
-            <li key={s.id}>
-              <button className="flex h-10 w-full items-center gap-3 pl-3 pr-4 text-left hover:bg-halo/20" onClick={() => onOpen(s)}>
-                <span className="w-[52px] shrink-0 text-[12px] font-bold text-ink/50">{s.bulk ? 'lump' : formatTimeOfDay(s.start)}</span>
-                <SourceDot source={s.source} rest={s.phase === 'short' || s.phase === 'long'} />
-                <span className="flex-1 truncate font-hand text-[20px] leading-none">
-                  {s.label ?? (s.phase === 'focus' ? 'Focus' : s.phase === 'side' ? 'Side timer' : 'Break')}
-                  {s.note && <span className="text-ink/50"> · {s.note}</span>}
-                </span>
-                {s.overtimeMs > 0 && <span className="rounded-full bg-halo px-2 text-xs font-bold">+{formatDuration(s.overtimeMs)}</span>}
-                <span className="font-display text-sm font-semibold">{formatDuration(s.actualMs)}</span>
-              </button>
-            </li>
-          ))}
+          {rows.map(({ s, j }) =>
+            j ? (
+              <li key={j.id}>
+                <JotRow j={j} gap={gaps.find((g) => j.ts >= g.start && j.ts <= g.end)} onOpen={() => openDayPage(day, j.id)} />
+              </li>
+            ) : (
+              s && (
+                <li key={s.id}>
+                  <button className="flex h-10 w-full items-center gap-3 pl-3 pr-4 text-left hover:bg-halo/20" onClick={() => onOpen(s)}>
+                    <span className="w-[52px] shrink-0 text-[12px] font-bold text-ink/50">{s.bulk ? 'lump' : formatTimeOfDay(s.start)}</span>
+                    <SourceDot source={s.source} rest={s.phase === 'short' || s.phase === 'long'} />
+                    <span className="flex-1 truncate font-hand text-[20px] leading-none">
+                      {s.label ?? (s.phase === 'focus' ? 'Focus' : s.phase === 'side' ? 'Side timer' : 'Break')}
+                      {s.note && <span className="text-ink/50"> · {flatten(s.note)}</span>}
+                      {margins && s.next && <span className="text-ink/50"> · <span className="text-tomato">{s.nextTomorrow ? 'tomorrow' : 'next'}:</span> {s.next}</span>}
+                    </span>
+                    {s.overtimeMs > 0 && <span className="rounded-full bg-halo px-2 text-xs font-bold">+{formatDuration(s.overtimeMs)}</span>}
+                    <span className="font-display text-sm font-semibold">{formatDuration(s.actualMs)}</span>
+                  </button>
+                </li>
+              )
+            ),
+          )}
         </ul>
       )}
     </div>
+  );
+}
+
+const JOT_PREFIX = { open: 'first line: ', close: 'closed the page: ', jot: '' } as const;
+
+/** A Margins line on The page: two lines at most, then "read more"; tapping opens the day's page at it. */
+function JotRow({ j, gap, onOpen }: { j: Jot; gap?: Gap; onOpen: () => void }) {
+  return (
+    <button className="flex w-full items-start gap-3 bg-halo/10 py-2 pl-3 pr-4 text-left hover:bg-halo/25" onClick={onOpen}>
+      <span className="w-[52px] shrink-0 pt-1 text-[12px] font-bold text-ink/50">{formatTimeOfDay(j.ts)}</span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-hand text-[19px] leading-6">
+          ✎ {JOT_PREFIX[j.kind] && <span className="text-ink/50">{JOT_PREFIX[j.kind]}</span>}
+          {flatten(j.text)}
+        </span>
+        {isLong(j.text) && <span className="text-[12px] font-extrabold text-tomato">read more ›</span>}
+        {j.next && (
+          <span className="block font-hand text-[17px] leading-6 text-ink/70">
+            <span className="text-tomato">{j.nextTomorrow || j.kind === 'close' ? 'tomorrow' : 'next'}:</span> {j.next}
+          </span>
+        )}
+      </span>
+      <span className="flex shrink-0 items-center gap-2 pt-1">
+        {gap && <span className="whitespace-nowrap rounded-full border-[1.5px] border-dashed border-ink/25 px-2 text-[11px] text-ink/50">in unlogged {formatDuration(gap.end - gap.start)}</span>}
+        {j.mood && <span className="text-[14px]">{moodFace(j.mood)}</span>}
+      </span>
+    </button>
   );
 }
 

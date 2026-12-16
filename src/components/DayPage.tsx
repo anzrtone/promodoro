@@ -8,11 +8,12 @@ import { Download } from 'lucide-react';
 import { db } from '@/db/schema';
 import { useSettings } from '@/db/settings';
 import { dayStart, DAY, formatDuration, formatTimeOfDay, HOUR } from '@/engine/time';
-import type { Session } from '@/engine/types';
+import type { Jot, Session } from '@/engine/types';
+import { firstLine } from '@/engine/margins';
 import { STICKER_ART, stickerDef } from '@/features/stickers';
 import { platform } from '@/platform';
 import { toast } from '@/features/toasts';
-import { Sheet } from './ui';
+import { Sheet, Toggle } from './ui';
 
 const W = 1080;
 const H = 1350;
@@ -30,7 +31,8 @@ export function css(name: string) {
   return `rgb(${v.split(/\s+/).join(',')})`;
 }
 
-export async function renderDayPage(canvas: HTMLCanvasElement, day: string): Promise<void> {
+/** `margins`: add up to six Margins lines, each cut to its first line (a picture can't be tapped). */
+export async function renderDayPage(canvas: HTMLCanvasElement, day: string, opts: { margins?: boolean } = {}): Promise<void> {
   await Promise.all(['400 64px "Patrick Hand"', '600 48px Fredoka', '700 28px Nunito'].map((f) => document.fonts.load(f)));
   const from = dayStart(day);
   const sessions: Session[] = (await db.sessions.where('day').equals(day).toArray()).filter((s) => !s.deleted).sort((a, b) => a.start - b.start);
@@ -110,11 +112,24 @@ export async function renderDayPage(canvas: HTMLCanvasElement, day: string): Pro
   // entries, one per ruled line
   let y = 378;
   c.textBaseline = 'alphabetic';
-  const shown = focus.length > 13 ? focus.slice(0, 12) : sessions.filter((s) => s.phase !== 'side').slice(0, 13);
-  for (const s of shown) {
+  const jots: Jot[] = opts.margins ? (await db.jots.where('day').equals(day).sortBy('ts')).slice(0, 6) : [];
+  const room = 13 - jots.length;
+  const shownSessions = focus.length > room ? focus.slice(0, room - 1) : sessions.filter((s) => s.phase !== 'side').slice(0, room);
+  const shown: Array<Session | Jot> = [...shownSessions, ...jots].sort((a, b) => ('ts' in a ? a.ts : a.start) - ('ts' in b ? b.ts : b.start));
+  for (const item of shown) {
     c.fillStyle = ink;
     c.globalAlpha = 0.5;
     c.font = '700 26px Nunito';
+    if ('ts' in item) {
+      c.fillText(formatTimeOfDay(item.ts), 150, y);
+      c.globalAlpha = 0.85;
+      c.font = '400 38px "Patrick Hand"';
+      c.fillText(clip(c, `✎ ${firstLine(item.text || item.next || '', 200)}`, x1 - 290), 290, y);
+      c.globalAlpha = 1;
+      y += 64;
+      continue;
+    }
+    const s = item;
     c.fillText(s.bulk ? 'lump' : formatTimeOfDay(s.start), 150, y);
     c.globalAlpha = 1;
     c.font = '400 40px "Patrick Hand"';
@@ -125,9 +140,9 @@ export async function renderDayPage(canvas: HTMLCanvasElement, day: string): Pro
     c.fillText(d, x1 - c.measureText(d).width, y);
     y += 64;
   }
-  if (focus.length > 13) {
+  if (focus.length > room) {
     c.font = '400 34px "Patrick Hand"';
-    c.fillText(`…and ${focus.length - 12} more`, 290, y);
+    c.fillText(`…and ${focus.length - (room - 1)} more`, 290, y);
   }
 
   // stickers earned today
@@ -173,9 +188,11 @@ export function ShareDaySheet({ day, onClose }: { day: string; onClose: () => vo
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const settings = useSettings();
+  // Off by default and not remembered: a shared picture can travel.
+  const [margins, setMargins] = useState(false);
   useEffect(() => {
-    if (ref.current) void renderDayPage(ref.current, day).then(() => setReady(true));
-  }, [day, settings.theme]);
+    if (ref.current) void renderDayPage(ref.current, day, { margins }).then(() => setReady(true));
+  }, [day, settings.theme, margins]);
 
   const save = async () => {
     const data = ref.current!.toDataURL('image/png').split(',')[1];
@@ -186,6 +203,11 @@ export function ShareDaySheet({ day, onClose }: { day: string; onClose: () => vo
   return (
     <Sheet open onClose={onClose} title="Share this page" wide>
       <canvas ref={ref} className="mx-auto w-full max-w-[420px] rounded-note border border-rule shadow-note" style={{ aspectRatio: `${W}/${H}` }} />
+      {settings.margins.enabled && (
+        <div className="mx-auto mt-2 max-w-[420px]">
+          <Toggle checked={margins} onChange={setMargins} label="Include my margins" hint="Up to six lines, each cut to its first line. Off each time you open this." />
+        </div>
+      )}
       <div className="mt-4 flex justify-center">
         <button className="btn-primary" disabled={!ready} onClick={() => void save()}>
           <Download size={18} /> {platform().kind === 'android' ? 'Share image' : 'Save image'}

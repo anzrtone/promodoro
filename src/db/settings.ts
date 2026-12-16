@@ -141,6 +141,38 @@ export interface FriendsSettings {
 
 export const DEFAULT_FRIENDS: FriendsSettings = { enabled: false, nickname: '', avatar: 'pomo.0', shareSubjects: true, shareLive: true, circles: [], cardKey: null, cards: [] };
 
+/**
+ * Margins (opt-in journal, docs/margins-journal.md). Off by default. Unlike Study with friends, nothing here is
+ * device-specific, so it follows you between synced devices.
+ */
+export interface MarginsSettings {
+  enabled: boolean;
+  /** The wrap-up asks "next:" under the margin note. */
+  askNext: boolean;
+  /** A line starting "next:" or "tomorrow:" becomes the entry's plan when saved. */
+  typedPlans: boolean;
+  /** In-app "First line of the day?" prompt. */
+  firstLine: boolean;
+  /** In-app "Close today's page?" prompt. */
+  closePage: boolean;
+  /** A quiet in-app note after a long stretch with no session or line. Off by default even with Margins on. */
+  nudge: boolean;
+  nudgeAfterMin: number;
+  /** Local hours [from, to) the nudge may show in. */
+  nudgeHours: [number, number];
+}
+
+export const DEFAULT_MARGINS: MarginsSettings = {
+  enabled: false,
+  askNext: true,
+  typedPlans: true,
+  firstLine: true,
+  closePage: true,
+  nudge: false,
+  nudgeAfterMin: 60,
+  nudgeHours: [9, 21],
+};
+
 /** Preferences that follow you between synced devices (volume, alarms, folders and keys stay per device). */
 export const SYNCED_PREFS = [
   'theme',
@@ -162,6 +194,7 @@ export const SYNCED_PREFS = [
   'backupReminderDays',
   'use24h',
   'showTasks',
+  'margins',
 ] as const satisfies ReadonlyArray<keyof AppSettings>;
 
 /** Ring the alarm, just buzz, or stay out of the way entirely. */
@@ -250,6 +283,10 @@ export interface AppSettings {
   sync: SyncSettings;
   /** Study with friends (opt-in): circles and week cards. */
   friends: FriendsSettings;
+  /** Margins (opt-in journal). */
+  margins: MarginsSettings;
+  /** Device-local: which Margins prompts were answered or put away, by day (so each shows at most once a day). */
+  marginsSeen: { firstLine?: string; closePage?: string; upNext?: string; nudgeAt?: number };
   /** The Sync tab's guided tour has been shown on this device (it replays from the Re-tour button). */
   syncTourSeen: boolean;
   /** Look for a newer GitHub release once a day (see features/updates.ts). On by default, with an off switch in About. */
@@ -325,6 +362,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   prefsUpdatedAt: 0,
   sync: DEFAULT_SYNC,
   friends: DEFAULT_FRIENDS,
+  margins: DEFAULT_MARGINS,
+  marginsSeen: {},
   syncTourSeen: false,
   updateCheck: true,
   updateCheckedAt: 0,
@@ -347,6 +386,8 @@ export async function getSettings(): Promise<AppSettings> {
     profile: { ...DEFAULT_SETTINGS.profile, ...(v.profile ?? {}) },
     sync: { ...DEFAULT_SYNC, ...(v.sync ?? {}) },
     friends: { ...DEFAULT_FRIENDS, ...(v.friends ?? {}) },
+    margins: { ...DEFAULT_MARGINS, ...(v.margins ?? {}) },
+    marginsSeen: { ...(v.marginsSeen ?? {}) },
   };
 }
 

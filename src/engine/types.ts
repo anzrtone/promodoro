@@ -53,7 +53,8 @@ export type EventMap = {
   'timer.alarm': { late?: boolean };
   'timer.done': { reason: Exclude<EndReason, 'discarded'> };
   'timer.discard': Record<string, never>;
-  'timer.note': { note?: string; mood?: Mood };
+  /** `next` is the plan written with it ("" clears it); `nextTomorrow` marks a plan for tomorrow. */
+  'timer.note': { note?: string; mood?: Mood; next?: string; nextTomorrow?: boolean };
   /** Change the task being focused on mid-session; undefined clears it. */
   'timer.retask': { taskId?: string };
   /** Move the session to another subject (null = none); `label` follows when it was the subject's name. */
@@ -129,6 +130,9 @@ export interface TimerState {
   auto?: boolean;
   note?: string;
   mood?: Mood;
+  /** Margins: the plan written in the wrap-up ("next:"). */
+  next?: string;
+  nextTomorrow?: boolean;
   /** Last event time folded in. */
   updatedAt: number;
 }
@@ -177,6 +181,9 @@ export interface Session {
   endReason?: EndReason;
   note?: string;
   mood?: Mood;
+  /** Margins: the plan written in the wrap-up ("next:"); `nextTomorrow` when it was typed as "tomorrow:". */
+  next?: string;
+  nextTomorrow?: boolean;
   /** Bulk lump (e.g. "300 hours"): counted in totals, hidden from the day strip. */
   bulk?: boolean;
   /** Dedupe fingerprint for imports. */
@@ -189,7 +196,7 @@ export interface Session {
 
 /** What an edit may change: the details, or (via `retime`) the times and everything derived from them. */
 export type SessionPatch = Partial<
-  Pick<Session, 'label' | 'boardId' | 'note' | 'mood' | 'start' | 'end' | 'day' | 'actualMs' | 'timedMs' | 'recoveredMs' | 'pausedMs' | 'overtimeMs' | 'source'>
+  Pick<Session, 'label' | 'boardId' | 'note' | 'mood' | 'next' | 'nextTomorrow' | 'start' | 'end' | 'day' | 'actualMs' | 'timedMs' | 'recoveredMs' | 'pausedMs' | 'overtimeMs' | 'source'>
 >;
 
 export interface Preset {
@@ -256,6 +263,28 @@ export interface Note {
   createdAt: number;
   updatedAt: number;
   order: number;
+}
+
+/** Margins (opt-in journal): a kind of line. `open` / `close` come from the first-line and close-the-page prompts. */
+export type JotKind = 'jot' | 'open' | 'close';
+
+/** Margins: one timestamped line written between things (see docs/margins-journal.md). */
+export interface Jot {
+  id: string;
+  /** When it was about (editable), not when it was typed. */
+  ts: number;
+  /** Local calendar day of `ts`, YYYY-MM-DD. */
+  day: string;
+  text: string;
+  kind: JotKind;
+  mood?: Mood;
+  /** The plan attached to it: its own line, or a typed "next:" / "tomorrow:" line moved here on save. */
+  next?: string;
+  /** The plan is for tomorrow. */
+  nextTomorrow?: boolean;
+  createdAt: number;
+  /** Last change, for cross-device sync (stamped automatically by the database). */
+  updatedAt?: number;
 }
 
 export interface Sticker {

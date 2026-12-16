@@ -177,6 +177,10 @@ function pickNote(d: EventMap['timer.note']): Partial<TimerState> {
   const out: Partial<TimerState> = {};
   if (d.note !== undefined) out.note = d.note;
   if (d.mood !== undefined) out.mood = d.mood;
+  if (d.next !== undefined) {
+    out.next = d.next || undefined;
+    out.nextTomorrow = d.next ? !!d.nextTomorrow : undefined;
+  }
   return out;
 }
 
@@ -305,6 +309,7 @@ export function toSession(s: TimerState): Session | null {
     endReason: s.endReason ?? undefined,
     note: s.note,
     mood: s.mood,
+    ...(s.next ? { next: s.next, nextTomorrow: s.nextTomorrow || undefined } : {}),
     createdAt: s.createdAt,
   };
 }

@@ -11,6 +11,7 @@ import { unlockAudio } from '@/audio/engine';
 import type { SoundId } from '@/audio/synth';
 import { SoundSelect } from './PromodoroCard';
 import { Segmented, Sheet, Stepper } from './ui';
+import { JotButton } from './margins/FocusMargins';
 
 type SideMode = 'countdown' | 'countup';
 const MODES: Array<{ value: SideMode; label: string; title: string }> = [
@@ -69,6 +70,7 @@ export function SideTimers() {
       <button className="pill min-h-[64px] border border-dashed border-rule px-4 font-hand text-[19px] text-ink/55 hover:bg-paper" onClick={() => setOpen(true)}>
         <Plus size={16} /> side timer
       </button>
+      <JotButton />
 
       <Sheet open={open} onClose={() => setOpen(false)} title="A little side timer">
         <div className="mb-4 flex flex-wrap gap-2">

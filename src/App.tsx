@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BarChart3, CalendarClock, FolderOpen, Maximize2, Settings, Sticker, Timer, Users } from 'lucide-react';
+import { BarChart3, CalendarClock, FolderOpen, Maximize2, NotebookPen, Settings, Sticker, Timer, Users } from 'lucide-react';
 import { setAmbient } from '@/audio/engine';
 import { setTimeFormat } from '@/engine/time';
 import { db } from '@/db/schema';
@@ -28,12 +28,17 @@ import { useUpdate } from '@/features/updates';
 import { TourOverlay } from '@/components/TourOverlay';
 import { InstallGuideHost } from '@/components/InstallGuide';
 import { TimelineScreen } from '@/screens/TimelineScreen';
+import { MarginsScreen } from '@/screens/MarginsScreen';
+import { DayPageHost } from '@/components/margins/DayPageSheet';
+import { JotSheetHost } from '@/components/margins/JotSheet';
 
 const TABS: Array<{ id: Tab; label: string; icon: typeof Timer }> = [
   { id: 'focus', label: 'Focus', icon: Timer },
   { id: 'subjects', label: 'Subjects', icon: FolderOpen },
   { id: 'timeline', label: 'Timeline', icon: CalendarClock },
   { id: 'stats', label: 'Stats', icon: BarChart3 },
+  // Only shown once Margins is turned on in Settings.
+  { id: 'margins', label: 'Margins', icon: NotebookPen },
   // Only shown once Study with friends is turned on in Settings.
   { id: 'friends', label: 'Friends', icon: Users },
   { id: 'stickers', label: 'Stickers', icon: Sticker },
@@ -54,7 +59,7 @@ export function App() {
   useFocusModeAutoOpen(settings.focusModeAuto);
   const { visible: updateVisible } = useUpdate();
   const newStickers = useLiveQuery(() => db.stickers.filter((s) => !s.seen).count(), [], 0);
-  const tabs = TABS.filter((t) => t.id !== 'friends' || settings.friends.enabled);
+  const tabs = TABS.filter((t) => (t.id !== 'friends' || settings.friends.enabled) && (t.id !== 'margins' || settings.margins.enabled));
 
   // Android back: close sheets first, then go back to Focus, then minimise.
   useEffect(() => {
@@ -135,7 +140,7 @@ export function App() {
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-paper safe-pb md:hidden">
         {tabs.map((t) => (
           <button key={t.id} data-tour={t.id} onClick={() => navigate(t.id)} className={cx('relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-bold', tab === t.id ? 'text-tomato' : 'text-ink/55')}>
-            <span className={cx('rounded-full px-4 py-1', tab === t.id && 'bg-halo text-ink')}>
+            <span className={cx('rounded-full py-1', tabs.length > 7 ? 'px-2.5' : 'px-4', tab === t.id && 'bg-halo text-ink')}>
               <t.icon size={20} />
             </span>
             {t.label}
@@ -149,6 +154,9 @@ export function App() {
       <DevLogSheet />
       <UpdateEffects />
       <TourOverlay />
+      {/* Margins (opt-in): the day's page and the jot sheet, openable from any screen. */}
+      <DayPageHost />
+      <JotSheetHost />
       {welcome && <OnboardingScreen mode={welcome.mode} settings={welcome.settings} />}
       {/* Web app only: the "Add to Home Screen" guide. The Android and desktop apps never show it. */}
       {platform().kind === 'web' && <InstallGuideHost />}
@@ -156,7 +164,7 @@ export function App() {
   );
 }
 
-const SCREENS = { focus: FocusScreen, subjects: SubjectsScreen, timeline: TimelineScreen, stats: StatsScreen, friends: FriendsScreen, stickers: StickerScreen, settings: SettingsScreen };
+const SCREENS = { focus: FocusScreen, subjects: SubjectsScreen, timeline: TimelineScreen, stats: StatsScreen, margins: MarginsScreen, friends: FriendsScreen, stickers: StickerScreen, settings: SettingsScreen };
 
 /** Memoised so shell-level updates (badges, mini mode, toasts) never re-render the screen. */
 const CurrentScreen = memo(function CurrentScreen({ tab }: { tab: Tab }) {

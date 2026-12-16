@@ -23,6 +23,7 @@ import { SoundSelect } from '@/components/PromodoroCard';
 import { BackupPanel } from '@/components/BackupPanel';
 import { SyncPanel } from '@/components/SyncPanel';
 import { FriendsPanel } from '@/components/FriendsPanel';
+import { MarginsPanel } from '@/components/margins/MarginsPanel';
 import { DangerZone } from '@/components/DangerZone';
 import { WebAppPanel } from '@/components/WebAppPanel';
 import { UpdateBanner } from '@/components/UpdatePill';
@@ -96,6 +97,7 @@ export function SettingsScreen() {
           {platform().kind === 'web' && <WebAppPanel />}
           <ProfileSettings />
           <FriendsPanel />
+          <MarginsPanel />
           <TimerSettings />
           <SoundSettings />
           <AppearanceSettings />
