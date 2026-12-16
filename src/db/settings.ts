@@ -129,7 +129,7 @@ export interface FriendsSettings {
   nickname: string;
   /** Preset avatar id, e.g. "pomo-beret.3" (see circles/avatars.ts). Never an uploaded picture. */
   avatar: string;
-  /** Let circles and week cards show which subjects you studied (names, colours, minutes). */
+  /** Let circles and week cards show which subjects you focused on (names, colours, minutes). */
   shareSubjects: boolean;
   /** Let circles see when a focus timer is running here (and use focus rooms). */
   shareLive: boolean;

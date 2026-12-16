@@ -105,7 +105,7 @@ export function FriendWeekSheet({ person, week, timedOnly, onClose }: { person: 
   );
 }
 
-/** What they studied: their top subjects, and whatever's left as "other or no subject". */
+/** What they focused on: their top subjects, and whatever's left as "other or no subject". */
 function Subjects({ person }: { person: WeekPerson }) {
   const sj = person.detail.sj;
   if (!sj.length) return null;
@@ -115,7 +115,7 @@ function Subjects({ person }: { person: WeekPerson }) {
   const max = Math.max(...rows.map((r) => r[2]));
   return (
     <div className="mt-4">
-      <span className="label">{person.me ? 'What I studied' : 'What they studied'}</span>
+      <span className="label">{person.me ? 'What I focused on' : 'What they focused on'}</span>
       <ul className="space-y-1.5">
         {rows.map(([name, color, m]) => (
           <li key={name} className="flex items-center gap-2 text-[14px]">
@@ -211,6 +211,21 @@ async function drawAvatar(c: CanvasRenderingContext2D, id: string, x: number, y:
   c.beginPath();
   c.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
   c.stroke();
+}
+
+/** Split text into lines: the first up to `first` wide, the rest up to `rest`. */
+function wrap(c: CanvasRenderingContext2D, text: string, first: number, rest: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && c.measureText(next).width > (lines.length ? rest : first)) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -343,7 +358,7 @@ export async function renderWeekPage(canvas: HTMLCanvasElement, d: WeekPageData)
     const nameX = X0 + av + 22;
     const sj = p.detail.sj;
     c.fillText(clip(c, name, 290), nameX, sj.length ? mid - 2 : mid + 14);
-    // what they studied: coloured dots and the top subjects, small, under the name
+    // what they focused on: coloured dots and the top subjects, small, under the name
     if (sj.length) {
       c.font = '700 22px Nunito';
       let x = nameX;
@@ -399,16 +414,7 @@ export async function renderWeekPage(canvas: HTMLCanvasElement, d: WeekPageData)
   const subjectTotals = new Map<string, number>();
   for (const p of d.people) for (const [subject, , m] of p.detail.sj) subjectTotals.set(subject, (subjectTotals.get(subject) ?? 0) + m);
   const topSubjects = [...subjectTotals].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([subject]) => subject);
-  // as many of the top subjects as fit on one line (at least the first, clipped)
-  const subjectNote = () => {
-    if (!topSubjects.length) return null;
-    c.font = '400 42px "Patrick Hand"';
-    for (let k = topSubjects.length; k > 0; k--) {
-      const line = `📚 ${solo ? 'mostly' : 'we mostly studied'} ${listOf(topSubjects.slice(0, k))}`;
-      if (k === 1 || c.measureText(line).width <= X1 - X0) return line;
-    }
-    return null;
-  };
+  const subjectNote = () => (topSubjects.length ? `📚 ${solo ? 'I mostly focused on' : 'we mostly focused on'} ${listOf(topSubjects)}` : null);
   const busiest = byDay.reduce((best, x, i) => (x.t + x.r > byDay[best].t + byDay[best].r ? i : best), 0);
   const notes = [
     sessions ? `✔ ${sessions} focus session${sessions === 1 ? '' : 's'}${longest ? `, the longest ${formatMinutes(longest)}` : ''}` : null,
@@ -421,9 +427,13 @@ export async function renderWeekPage(canvas: HTMLCanvasElement, d: WeekPageData)
   c.fillStyle = ink;
   c.font = '400 42px "Patrick Hand"';
   for (const n of notes) {
-    if (ny > H - 130) break;
-    c.fillText(clip(c, n, X1 - X0), X0, ny);
-    ny += 64;
+    // a long note carries on to the next ruled line (two at most), indented like handwriting
+    const lines = wrap(c, n, X1 - X0, X1 - X0 - 48).slice(0, 2);
+    for (let i = 0; i < lines.length; i++) {
+      if (ny > H - 130) break;
+      c.fillText(i === 1 ? clip(c, lines[i], X1 - X0 - 48) : lines[i], X0 + (i ? 48 : 0), ny);
+      ny += 64;
+    }
   }
 
   // footer

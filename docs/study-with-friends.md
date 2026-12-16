@@ -33,11 +33,11 @@ rules: no streaks, honest labels, nothing to break, and a server that knows as l
   - **Circle settings** (sheet): circle name, *Count only timed minutes* (shared by the circle), *Show ranking*
     (just you), *Show when I'm studying* (just you), the invite code, and *Leave circle*.
   - **A friend's week** (tap anyone, or yourself): an avatar, the week's bars per day with timed and recovered
-    stacked, *What they studied* (top subjects with their colours and minutes), and four tiles: focus sessions, longest session, typical session, rest taken. It closes with
+    stacked, *What they focused on* (top subjects with their colours and minutes), and four tiles: focus sessions, longest session, typical session, rest taken. It closes with
     *"Focused on 3 days this week."* No averages to beat, no grades.
   - **Share this week**: a notebook page (1080×1350 PNG, the same paper as *Share my page* on the Timeline) with
     the circle's days, one line per person with their top subjects under their name and their own seven little bars,
-    and a few handwritten notes (sessions and the longest one, rest taken, what the group mostly studied, the
+    and a few handwritten notes (sessions and the longest one, rest taken, what the group mostly focused on, the
     biggest day). Friends show as an initial unless you switch on *Show
     friends' nicknames*, because a shared picture can travel beyond the circle. Made on the phone; no server.
   - **Week cards**: *Copy my week card*, *Add a friend's card* and *Share page* (you plus this week's cards).
