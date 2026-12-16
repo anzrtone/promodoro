@@ -18,6 +18,15 @@ export const KIND_LABEL: Record<ChangeKind, string> = { new: 'New', better: 'Bet
 
 export const DEVLOG: DevLogEntry[] = [
   {
+    version: '0.1.12',
+    date: '2026-12-16',
+    note: 'Using Promodoro in a browser? Pomo can now show you how to put it on your Home Screen, step by step.',
+    changes: [
+      { kind: 'new', text: 'Web app: a one-page guide to adding Promodoro to your Home Screen, with the right steps for iPhone, iPad, Android or a computer. It pops up once on phones and tablets, and “Show me how” in Settings opens it any time.' },
+      { kind: 'better', text: 'On Android and computers that offer it, the guide has a one-tap Install button. Inside Instagram, TikTok and other apps’ built-in browsers, it shows how to open Promodoro in your real browser first.' },
+    ],
+  },
+  {
     version: '0.1.11',
     date: '2026-12-16',
     note: 'Pomo made some friends! Study alongside people you know, if you want to. It stays off until you turn it on.',

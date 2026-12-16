@@ -26,6 +26,7 @@ import { DevLogSheet } from '@/components/DevLog';
 import { SidebarFooter, UpdateEffects } from '@/components/UpdatePill';
 import { useUpdate } from '@/features/updates';
 import { TourOverlay } from '@/components/TourOverlay';
+import { InstallGuideHost } from '@/components/InstallGuide';
 import { TimelineScreen } from '@/screens/TimelineScreen';
 
 const TABS: Array<{ id: Tab; label: string; icon: typeof Timer }> = [
@@ -149,6 +150,8 @@ export function App() {
       <UpdateEffects />
       <TourOverlay />
       {welcome && <OnboardingScreen mode={welcome.mode} settings={welcome.settings} />}
+      {/* Web app only: the "Add to Home Screen" guide. The Android and desktop apps never show it. */}
+      {platform().kind === 'web' && <InstallGuideHost />}
     </div>
   );
 }

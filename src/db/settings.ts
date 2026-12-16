@@ -194,6 +194,11 @@ export interface AppSettings {
    * Device-local (not synced).
    */
   backgroundAlarms: boolean;
+  /**
+   * Web: the one-screen "Add to Home Screen" guide. How often it has popped up on its own, when it may next,
+   * and whether the person said they added it (then it never pops up again). Device-local (not synced).
+   */
+  installGuide: { shows: number; nextAt: number; done: boolean };
   /** Android and web: a notification each evening with the day's focus. Skipped on days with no focus. */
   dailyReport: boolean;
   /** When the daily report arrives, as minutes after local midnight (22:00 by default). */
@@ -284,6 +289,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   overtimeAlert: 'vibrate',
   liveTimerNotification: true,
   backgroundAlarms: true,
+  installGuide: { shows: 0, nextAt: 0, done: false },
   dailyReport: true,
   dailyReportMinutes: 22 * 60,
   ambient: null,

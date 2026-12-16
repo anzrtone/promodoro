@@ -65,3 +65,54 @@ export async function promptInstall(): Promise<boolean> {
   await e.prompt();
   return (await e.userChoice).outcome === 'accepted';
 }
+
+/* ---------------- the "Add to Home Screen" guide ---------------- */
+
+/** Which set of steps fits this browser. Null: this browser can't install web apps (say, Firefox on a computer). */
+export type InstallTarget = 'ios-safari' | 'ios-other' | 'in-app' | 'android' | 'desktop';
+
+const IN_APP = /FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat|Twitter|LinkedInApp|Pinterest|GSA\//;
+
+function detectTarget(): InstallTarget | null {
+  const ua = navigator.userAgent;
+  if (IN_APP.test(ua)) return 'in-app';
+  if (isIOS()) return /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua) ? 'ios-other' : 'ios-safari';
+  if (/Android/.test(ua)) return 'android';
+  // Computers: Chromium browsers can install; Firefox and desktop Safari (before Sonoma's "Add to Dock") mostly can't.
+  if (deferred || /Chrome|Edg\//.test(ua)) return 'desktop';
+  return null;
+}
+
+/** Development only: ?installGuide=ios|ios-other|in-app|android|desktop shows that version of the guide. */
+function forcedTarget(): InstallTarget | null {
+  if (!import.meta.env.DEV) return null;
+  const v = new URLSearchParams(location.search).get('installGuide');
+  return v === 'ios' ? 'ios-safari' : v === 'ios-other' || v === 'in-app' || v === 'android' || v === 'desktop' ? v : null;
+}
+
+export const installTarget = (): InstallTarget | null => forcedTarget() ?? detectTarget();
+
+/** Phones and tablets get the guide on their own; computers only when asked (from Settings). */
+export const isTouchDevice = (): boolean => window.matchMedia?.('(pointer: coarse)').matches ?? false;
+
+let guideOpen = false;
+const guideSubs = new Set<() => void>();
+const setGuide = (v: boolean) => {
+  guideOpen = v;
+  guideSubs.forEach((f) => f());
+};
+export const openInstallGuide = () => setGuide(true);
+export const closeInstallGuide = () => setGuide(false);
+export function useInstallGuideOpen(): boolean {
+  return useSyncExternalStore(
+    (f) => {
+      guideSubs.add(f);
+      return () => void guideSubs.delete(f);
+    },
+    () => guideOpen,
+  );
+}
+
+/** "Maybe later" brings the guide back after this long, at most `MAX_SHOWS` times in all. */
+export const GUIDE_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
+export const GUIDE_MAX_SHOWS = 3;

@@ -176,7 +176,7 @@ export function OnboardingScreen({ mode, settings: s, onDone }: { mode: Onboardi
   );
 }
 
-function SpeechNote({ children }: { children: ReactNode }) {
+export function SpeechNote({ children }: { children: ReactNode }) {
   return (
     <div className="relative mt-1 animate-pop" aria-live="polite">
       <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-rule bg-sheet" />

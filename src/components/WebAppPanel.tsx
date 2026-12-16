@@ -1,8 +1,8 @@
 /** Settings → "Promodoro on this device" (web build only): install the app, allow notifications, background alarms. */
 import { useEffect, useState } from 'react';
-import { Bell, BellOff, Check, Download, Share } from 'lucide-react';
+import { Bell, BellOff, Check, Download, Smartphone } from 'lucide-react';
 import { updateSettings, useSettings } from '@/db/settings';
-import { isIOS, isStandalone, promptInstall, useInstallState } from '@/features/install';
+import { installTarget, isIOS, isStandalone, openInstallGuide, promptInstall, useInstallState } from '@/features/install';
 import { toast } from '@/features/toasts';
 import { platform } from '@/platform';
 import { pushSupported } from '@/platform/webPush';
@@ -31,6 +31,12 @@ export function WebAppPanel() {
   const [perm, refresh] = useNotificationPermission();
   const ios = isIOS();
   const push = pushSupported();
+  const canGuide = installTarget() !== null;
+  const showMe = canGuide && (
+    <button className="btn-soft" onClick={openInstallGuide}>
+      <Smartphone size={16} /> Show me how
+    </button>
+  );
 
   const allow = async () => {
     try {
@@ -63,18 +69,22 @@ export function WebAppPanel() {
             <button className="btn-primary" onClick={() => void promptInstall()}>
               <Download size={16} /> Install Promodoro
             </button>
+            {showMe}
             <span className="text-xs text-ink/55">Opens in its own window, works offline, and can ring when it's closed.</span>
           </div>
         ) : install === 'ios' ? (
           <div className="rounded-note border border-rule bg-creme px-3 py-2 text-sm text-ink/75">
             <p className="font-bold">Add Promodoro to your Home Screen</p>
-            <p className="mt-1">
-              Tap <Share size={14} className="inline -mt-0.5" aria-label="Share" /> <b>Share</b>, then <b>Add to Home Screen</b>. On iPhone and iPad, only the Home Screen app can ring
-              alarms when it's closed, and Safari keeps its data safe for good.
-            </p>
+            <p className="mt-1">On iPhone and iPad, only the Home Screen app can ring alarms when it's closed, and Safari keeps its data safe for good.</p>
+            <div className="mt-2">{showMe}</div>
           </div>
         ) : (
-          <p className="text-sm text-ink/65">You can install Promodoro from your browser's menu (look for “Install app” or “Add to Home screen”) to give it its own window and icon.</p>
+          canGuide && (
+            <div className="flex flex-wrap items-center gap-3">
+              {showMe}
+              <p className="min-w-0 flex-1 text-sm text-ink/65">Install Promodoro from your browser to give it its own window and icon.</p>
+            </div>
+          )
         )}
 
         <div className="border-t border-rule pt-3">
