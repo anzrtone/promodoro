@@ -37,7 +37,7 @@ export interface Backup {
 /** Device-specific settings that never leave this device in a backup or sync. */
 function stripDeviceSettings(kv: KV): KV {
   if (kv.key !== 'app') return kv;
-  return { ...kv, value: { ...(kv.value as object), license: null, installId: null, surveySentAt: null, pingId: null, pingSentOn: null, sync: null, autoBackup: null, friends: null } };
+  return { ...kv, value: { ...(kv.value as object), license: null, installId: null, surveySentAt: null, pingId: null, pingSentOn: null, sync: null, autoBackup: null, friends: null, focusGuard: null } };
 }
 
 export async function buildBackup(): Promise<Backup> {
@@ -154,6 +154,7 @@ export async function importJSON(text: string, mode: 'merge' | 'replace'): Promi
                 pingSentOn: here?.pingSentOn ?? null,
                 sync: here?.sync,
                 friends: here?.friends,
+                focusGuard: here?.focusGuard,
               },
             }
           : kv,

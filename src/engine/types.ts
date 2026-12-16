@@ -69,6 +69,12 @@ export type EventMap = {
   'app.background': Record<string, never>;
   'clock.jump': { deltaMs: number };
   'task.done': { taskId: string; done: boolean };
+  /**
+   * A paused app was opened during focus and Pomo's pause screen came up (Android focus guard).
+   * Noted honestly, never held against a session. `timer` is the focus timer, kept in data (not
+   * timerId) so it never touches the timer's fold.
+   */
+  'focus.detour': { app: string; label: string; choice: 'back' | 'anyway' | 'left'; timer?: string };
 };
 
 export type EventType = keyof EventMap;

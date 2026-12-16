@@ -19,4 +19,12 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
     </style>
+
+    <!-- Pomo's pause screen over an app paused during focus: paper colours, no action bar. -->
+    <style name="AppTheme.FocusGuard" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">#FDFBF7</item>
+        <item name="android:statusBarColor">#FDFBF7</item>
+        <item name="android:navigationBarColor">#FDFBF7</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>
