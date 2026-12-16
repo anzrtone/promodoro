@@ -10,7 +10,23 @@ export type { AmbientId };
 export type ShareWidgetId = 'totals' | 'bars' | 'periods' | 'subjects' | 'goal' | 'rhythm' | 'shape' | 'stickers';
 
 export type ThemeId = 'classic' | 'midnight' | 'graph' | 'sakura' | 'kraft';
-export type AccessoryId = 'none' | 'beret' | 'headphones' | 'scarf' | 'party' | 'flower';
+export type AccessoryId =
+  | 'none'
+  | 'beret'
+  | 'headphones'
+  | 'scarf'
+  | 'party'
+  | 'flower'
+  | 'gradcap'
+  | 'glasses'
+  | 'sunglasses'
+  | 'wizard'
+  | 'bow'
+  | 'beanie'
+  | 'crown';
+
+/** Every outfit, in picker order. Outfits are a supporter thank-you on your own Pomo; as a friends avatar they're free. */
+export const ACCESSORY_IDS: AccessoryId[] = ['none', 'beret', 'headphones', 'scarf', 'party', 'flower', 'gradcap', 'glasses', 'sunglasses', 'wizard', 'bow', 'beanie', 'crown'];
 
 export interface AutoBackupSettings {
   enabled: boolean;
@@ -69,6 +85,61 @@ export const DEFAULT_SYNC: SyncSettings = {
   lastPushHash: null,
   lastBlobHash: null,
 };
+
+/** One study circle this device belongs to (see docs/study-with-friends.md). */
+export interface CircleMembership {
+  /** The invite code. It is also the circle's encryption key: keep it among the circle. */
+  code: string;
+  /** Random 128-bit hex id for this device's entry in the circle. */
+  memberId: string;
+  /** Random 256-bit hex token; the server keeps only its hash and demands it to change or delete the entry. */
+  memberToken: string;
+  joinedAt: number;
+  /** Just this person's view: rank by minutes instead of listing alphabetically. */
+  showRanking: boolean;
+  /** The focus room this device is in, as `<host member id>:<opened ms>`, while its focus timer runs. */
+  room: string | null;
+  roomJoinedAt: number | null;
+  /** The latest 👋 this device sent to each member (member id → ms). Dropped when the week ends. */
+  waves: Record<string, number>;
+}
+
+/** A friend's week card (see circles/cards.ts), kept until it's older than last week. */
+export interface StoredWeekCard {
+  /** The friend's public key (base64url): a newer card from the same key replaces this one. */
+  key: string;
+  nick: string;
+  week: string;
+  timedMin: number;
+  recoveredMin: number;
+  addedAt: number;
+  /** Avatar and the week's detail (cards from older apps have none). */
+  avatar?: string;
+  dt?: number[];
+  dr?: number[];
+  ns?: number;
+  lg?: number;
+  b?: number;
+  sj?: Array<[string, string, number]>;
+}
+
+/** Study with friends: opt-in, off by default. Device-specific: never exported in backups or carried between devices. */
+export interface FriendsSettings {
+  enabled: boolean;
+  nickname: string;
+  /** Preset avatar id, e.g. "pomo-beret.3" (see circles/avatars.ts). Never an uploaded picture. */
+  avatar: string;
+  /** Let circles and week cards show which subjects you studied (names, colours, minutes). */
+  shareSubjects: boolean;
+  /** Let circles see when a focus timer is running here (and use focus rooms). */
+  shareLive: boolean;
+  circles: CircleMembership[];
+  /** Ed25519 key pair for signing this device's week cards (base64url), made the first time one is copied. */
+  cardKey: { pub: string; secret: string } | null;
+  cards: StoredWeekCard[];
+}
+
+export const DEFAULT_FRIENDS: FriendsSettings = { enabled: false, nickname: '', avatar: 'pomo.0', shareSubjects: true, shareLive: true, circles: [], cardKey: null, cards: [] };
 
 /** Preferences that follow you between synced devices (volume, alarms, folders and keys stay per device). */
 export const SYNCED_PREFS = [
@@ -172,6 +243,8 @@ export interface AppSettings {
   /** When any synced preference last changed here; the newer side wins on sync. */
   prefsUpdatedAt: number;
   sync: SyncSettings;
+  /** Study with friends (opt-in): circles and week cards. */
+  friends: FriendsSettings;
   /** The Sync tab's guided tour has been shown on this device (it replays from the Re-tour button). */
   syncTourSeen: boolean;
   /** Look for a newer GitHub release once a day (see features/updates.ts). On by default, with an off switch in About. */
@@ -245,6 +318,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pingSentOn: null,
   prefsUpdatedAt: 0,
   sync: DEFAULT_SYNC,
+  friends: DEFAULT_FRIENDS,
   syncTourSeen: false,
   updateCheck: true,
   updateCheckedAt: 0,
@@ -266,6 +340,7 @@ export async function getSettings(): Promise<AppSettings> {
     autoBackup: { ...DEFAULT_SETTINGS.autoBackup, ...(v.autoBackup ?? {}) },
     profile: { ...DEFAULT_SETTINGS.profile, ...(v.profile ?? {}) },
     sync: { ...DEFAULT_SYNC, ...(v.sync ?? {}) },
+    friends: { ...DEFAULT_FRIENDS, ...(v.friends ?? {}) },
   };
 }
 

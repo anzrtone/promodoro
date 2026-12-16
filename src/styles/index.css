@@ -171,3 +171,9 @@ textarea,
     @apply font-hand text-[1.1em] leading-none;
   }
 }
+
+/* Pomo as an avatar or in a share image: no bobbing, flapping or twinkling. */
+.pomo-still,
+.pomo-still * {
+  animation: none !important;
+}

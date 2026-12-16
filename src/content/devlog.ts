@@ -18,6 +18,21 @@ export const KIND_LABEL: Record<ChangeKind, string> = { new: 'New', better: 'Bet
 
 export const DEVLOG: DevLogEntry[] = [
   {
+    version: '0.1.11',
+    date: '2026-12-16',
+    note: 'Pomo made some friends! Study alongside people you know, if you want to. It stays off until you turn it on.',
+    changes: [
+      { kind: 'new', text: 'Study with friends (off unless you turn it on in Settings): small private circles you join with an invite code. See the week your circle focused together, who’s studying now, and open a quiet focus room. No streaks, no pokes, and the numbers start fresh every week.' },
+      { kind: 'new', text: 'Tap anyone in your circle to see their week: day by day, what they studied, their longest session and the rest they took. Timed and recovered minutes are always kept apart.' },
+      { kind: 'new', text: 'Share your circle’s week as a notebook page, like the day and stats pages. Friends show as an initial unless you choose to show their nicknames.' },
+      { kind: 'new', text: 'Week cards: no circle needed. Copy a signed card with your week into any group chat, and paste a friend’s card to add them.' },
+      { kind: 'new', text: 'Pick an avatar for your friends to see: Pomo in any outfit, or an emoji, on a colour you like. Every outfit is free as an avatar.' },
+      { kind: 'new', text: 'Seven new outfits for Pomo: a grad cap, reading glasses, sunglasses, a wizard hat, a bow, a beanie and a crown.' },
+      { kind: 'new', text: 'Promodoro now runs as a web app you can install on iPhone, iPad and any computer, with alarms that still ring while it’s closed.' },
+      { kind: 'better', text: 'Everything a circle shares is encrypted on your phone first. The server can’t read it, keeps no history, and forgets a circle nobody has used for 14 days. You can stop sharing your subjects, or when you’re studying, at any time.' },
+    ],
+  },
+  {
     version: '0.1.10',
     date: '2026-11-12',
     note: 'Typing no longer comes out as a pile of repeated letters on some Android keyboards.',

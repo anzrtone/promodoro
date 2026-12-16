@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Download, Trash2 } from 'lucide-react';
 import { exportJSON, markBackedUp, wipeEverything } from '@/db/backup';
+import { disableFriends } from '@/circles';
 import { localDay } from '@/engine/time';
 import { toast } from '@/features/toasts';
 import { platform } from '@/platform';
@@ -52,6 +53,8 @@ function NukeSheet({ onClose }: { onClose: () => void }) {
   const nuke = async () => {
     setBusy(true);
     try {
+      // Leave study circles first so friends don't keep seeing an entry this device can no longer remove.
+      await disableFriends().catch(() => undefined);
       await wipeEverything();
       try {
         localStorage.clear();

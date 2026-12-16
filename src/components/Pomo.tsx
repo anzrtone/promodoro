@@ -19,6 +19,10 @@ interface Props {
   className?: string;
   onClick?: () => void;
   title?: string;
+  /** No animation (avatars, share images). */
+  still?: boolean;
+  /** 'face' crops to the body, centred, for round avatars. */
+  framing?: 'full' | 'face';
 }
 
 const INK = 'rgb(var(--pm-ink))';
@@ -192,6 +196,71 @@ function Accessory({ id }: { id: AccessoryId }) {
           <circle cx={130} cy={21} r={4} fill={HALO} />
         </g>
       );
+    case 'gradcap':
+      return (
+        <g>
+          <path d="M80 50 L80 64 Q100 72 120 64 L120 50 Z" fill="#2F3640" />
+          <path d="M58 50 L100 34 L142 50 L100 66 Z" fill="#3A4350" stroke="#232933" strokeWidth={1.5} strokeLinejoin="round" />
+          <circle cx={100} cy={50} r={2.6} fill="#E9B949" />
+          <path d="M100 50 Q122 52 134 56 L136 74" fill="none" stroke="#E9B949" strokeWidth={2.2} strokeLinecap="round" />
+          <path d="M132 72 L136 84 L140 72 Z" fill="#E9B949" />
+        </g>
+      );
+    case 'glasses':
+      return (
+        <g stroke="#5A4036" strokeWidth={3} fill="none">
+          <circle cx={80} cy={110} r={12.5} fill="#fff" fillOpacity={0.18} />
+          <circle cx={120} cy={110} r={12.5} fill="#fff" fillOpacity={0.18} />
+          <path d="M92.5 108 Q100 103 107.5 108" />
+          <path d="M67.5 107 L54 102 M132.5 107 L146 102" strokeLinecap="round" />
+        </g>
+      );
+    case 'sunglasses':
+      return (
+        <g>
+          <path d="M64 102 H96 V112 Q96 122 82 122 Q64 122 64 110 Z" fill="#26292E" />
+          <path d="M104 102 H136 V110 Q136 122 118 122 Q104 122 104 112 Z" fill="#26292E" />
+          <path d="M96 105 Q100 102 104 105" stroke="#26292E" strokeWidth={3} fill="none" />
+          <path d="M64 104 L52 99 M136 104 L148 99" stroke="#26292E" strokeWidth={3} strokeLinecap="round" />
+          <path d="M70 106 L78 106 M110 106 L118 106" stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.7} />
+        </g>
+      );
+    case 'wizard':
+      return (
+        <g>
+          <path d="M70 64 L114 4 L138 62 Z" fill="#5B4B9A" stroke="#46397E" strokeWidth={1.5} strokeLinejoin="round" />
+          <ellipse cx={104} cy={63} rx={44} ry={9} fill="#46397E" />
+          <path d="M96 30 l2 5 5 1 -4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 5 -1 Z" fill="#FFE893" />
+          <circle cx={118} cy={44} r={2.4} fill="#FFE893" />
+          <circle cx={88} cy={52} r={1.8} fill="#FFE893" />
+        </g>
+      );
+    case 'bow':
+      return (
+        <g transform="translate(138 66) rotate(18)">
+          <path d="M0 0 L-17 -11 Q-21 0 -17 11 Z" fill="#F28AB2" stroke="#D96A95" strokeWidth={1.5} strokeLinejoin="round" />
+          <path d="M0 0 L17 -11 Q21 0 17 11 Z" fill="#F28AB2" stroke="#D96A95" strokeWidth={1.5} strokeLinejoin="round" />
+          <circle r={5} fill="#F7A9C6" stroke="#D96A95" strokeWidth={1.5} />
+        </g>
+      );
+    case 'beanie':
+      return (
+        <g>
+          <path d="M46 90 Q48 40 100 38 Q152 40 154 90 Z" fill="#6FA8DC" />
+          <path d="M44 84 Q100 70 156 84 L156 96 Q100 82 44 96 Z" fill="#5A93C8" />
+          <path d="M60 80 v10 M76 76 v11 M92 75 v11 M108 75 v11 M124 76 v11 M140 80 v10" stroke="#4A7FB2" strokeWidth={2} strokeLinecap="round" />
+          <circle cx={100} cy={36} r={10} fill="#FFFDF8" stroke="#E8DCCB" strokeWidth={1.5} />
+        </g>
+      );
+    case 'crown':
+      return (
+        <g>
+          <path d="M74 66 L70 38 L87 54 L100 32 L113 54 L130 38 L126 66 Z" fill="#F2C14E" stroke="#D9A73A" strokeWidth={1.8} strokeLinejoin="round" />
+          <circle cx={100} cy={58} r={3.6} fill="#EE6B6E" />
+          <circle cx={84} cy={60} r={2.6} fill="#7FC8A9" />
+          <circle cx={116} cy={60} r={2.6} fill="#8FB8E8" />
+        </g>
+      );
     case 'flower':
       return (
         <g transform="translate(136 70)">
@@ -206,15 +275,15 @@ function Accessory({ id }: { id: AccessoryId }) {
   }
 }
 
-function PomoSvg({ mood, size = 160, accessory = 'none', progress = 0, className, onClick, title }: Props) {
+function PomoSvg({ mood, size = 160, accessory = 'none', progress = 0, className, onClick, title, still, framing = 'full' }: Props) {
   const ticks = Array.from({ length: 23 }, (_, i) => i);
   const dialShift = -progress * 60; // the band slides as time runs, like turning the dial back to 0
   return (
     <svg
-      viewBox="0 0 200 200"
+      viewBox={framing === 'face' ? '22 30 156 156' : '0 0 200 200'}
       width={size}
       height={size}
-      className={className}
+      className={still ? `pomo-still ${className ?? ''}` : className}
       onClick={onClick}
       role="img"
       aria-label={title ?? `Pomo looks ${mood}`}

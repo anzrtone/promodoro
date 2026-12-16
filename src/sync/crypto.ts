@@ -39,16 +39,30 @@ export interface SyncKeys {
   token: string;
 }
 
-export async function deriveKeys(code: string): Promise<SyncKeys> {
+export function deriveKeys(code: string): Promise<SyncKeys> {
+  return deriveFromCode(code, 'promodoro-sync-v1', 'write-token', 'sync code');
+}
+
+/**
+ * The same derivation with its own salt, for study circles (see docs/study-with-friends.md): a circle code and a
+ * sync code never produce the same id or key, even if someone typed one into the other's box.
+ */
+export function deriveCircleKeys(code: string): Promise<SyncKeys> {
+  return deriveFromCode(code, 'promodoro-circle-v1', 'token', 'circle code');
+}
+
+async function deriveFromCode(code: string, salt: string, tokenInfo: string, what: string): Promise<SyncKeys> {
   const norm = normalizeSyncCode(code);
-  if (!norm) throw new Error("That doesn't look like a sync code.");
+  if (!norm) throw new Error(`That doesn't look like a ${what}.`);
   const base = await crypto.subtle.importKey('raw', enc.encode(norm), 'HKDF', false, ['deriveBits', 'deriveKey']);
-  const params = (info: string) => ({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('promodoro-sync-v1'), info: enc.encode(info) });
+  const params = (info: string) => ({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode(salt), info: enc.encode(info) });
   const idBits = await crypto.subtle.deriveBits(params('id'), base, 128);
   const key = await crypto.subtle.deriveKey(params('key'), base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  const tokenBits = await crypto.subtle.deriveBits(params('write-token'), base, 256);
+  const tokenBits = await crypto.subtle.deriveBits(params(tokenInfo), base, 256);
   return { id: toHex(new Uint8Array(idBits)), key, token: toHex(new Uint8Array(tokenBits)) };
 }
+
+export const randomHex = (bytes: number) => toHex(crypto.getRandomValues(new Uint8Array(bytes)));
 
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -62,10 +76,11 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   return new Uint8Array(await out.arrayBuffer());
 }
 
-export async function encryptSnapshot(json: string, key: CryptoKey): Promise<Uint8Array> {
+/** `compress: false` skips gzip, which only adds bytes to tiny payloads (study-circle entries). */
+export async function encryptSnapshot(json: string, key: CryptoKey, opts: { compress?: boolean } = {}): Promise<Uint8Array> {
   let body: Uint8Array = enc.encode(json);
   let version = 1;
-  if (typeof CompressionStream !== 'undefined') {
+  if (opts.compress !== false && typeof CompressionStream !== 'undefined') {
     body = await pipe(body, new CompressionStream('gzip'));
     version = 2;
   }

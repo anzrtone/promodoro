@@ -1,6 +1,6 @@
 /**
  * Promodoro's one tiny server, as a Cloudflare Worker. It never sees a name, a session, a note or a
- * subject. Three jobs, each on its own route:
+ * subject. Each job has its own route:
  *
  *   POST   /survey      opt-in welcome-survey answers, one row per random install id (D1)
  *   POST   /ping        the user count: random id + platform + version, once a day (D1)
@@ -10,12 +10,18 @@
  *   GET    /push/key    web app background alarms: see push.js (only times and a push address, no payload)
  *   PUT    /push/:id
  *   DELETE /push/:id
+ *   GET    /circle/:id  study circles (opt-in): see circles.js. Encrypted blobs only, ranking happens on the phones
+ *   PUT    /circle/:id/meta
+ *   PUT    /circle/:id/m/:member
+ *   DELETE /circle/:id/m/:member
  *
  * Setup is in worker/README.md. No IPs, user agents or other request metadata are stored.
  */
 import { pushRoute } from './push.js';
+import { circleRoute } from './circles.js';
 
 export { PushSchedule } from './push.js';
+export { CircleRoom } from './circles.js';
 
 const USES = ['study', 'code', 'write', 'work', 'create', 'bodydouble', 'admin', 'other'];
 const HEARD = ['friend', 'social', 'reddit', 'youtube', 'search', 'store', 'shared-page', 'other'];
@@ -29,7 +35,7 @@ const SYNC_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS',
-  'access-control-allow-headers': 'content-type, x-sync-token',
+  'access-control-allow-headers': 'content-type, x-sync-token, x-circle-token, x-member-token',
   'access-control-max-age': '86400',
 };
 
@@ -51,6 +57,7 @@ export default {
       if (pathname === '/survey') return await survey(req, env);
       if (pathname === '/ping') return await ping(req, env);
       if (pathname.startsWith('/push/')) return await pushRoute(req, env, pathname, reply);
+      if (pathname.startsWith('/circle/')) return await circleRoute(req, env, pathname, reply);
       const m = pathname.match(/^\/sync\/([0-9a-f]{32})$/);
       if (m) return await sync(req, env, m[1]);
       if (pathname === '/') return reply(200, 'promodoro api');

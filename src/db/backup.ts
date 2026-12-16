@@ -35,7 +35,7 @@ export interface Backup {
 /** Device-specific settings that never leave this device in a backup or sync. */
 function stripDeviceSettings(kv: KV): KV {
   if (kv.key !== 'app') return kv;
-  return { ...kv, value: { ...(kv.value as object), license: null, installId: null, surveySentAt: null, pingId: null, pingSentOn: null, sync: null, autoBackup: null } };
+  return { ...kv, value: { ...(kv.value as object), license: null, installId: null, surveySentAt: null, pingId: null, pingSentOn: null, sync: null, autoBackup: null, friends: null } };
 }
 
 export async function buildBackup(): Promise<Backup> {
@@ -52,7 +52,7 @@ export async function buildBackup(): Promise<Backup> {
     folders: await db.folders.toArray(),
     notes: await db.notes.toArray(),
     stickers: await db.stickers.toArray(),
-    // Never export the supporter key, install ids, sync code or folders: backups get shared around.
+    // Never export the supporter key, install ids, sync code, folders or study circles: backups get shared around.
     settings: (await db.settings.toArray()).map(stripDeviceSettings),
     tombstones: await db.tombstones.toArray(),
   };
@@ -148,6 +148,7 @@ export async function importJSON(text: string, mode: 'merge' | 'replace'): Promi
                 pingId: here?.pingId ?? null,
                 pingSentOn: here?.pingSentOn ?? null,
                 sync: here?.sync,
+                friends: here?.friends,
               },
             }
           : kv,

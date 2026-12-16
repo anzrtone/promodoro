@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BarChart3, CalendarClock, FolderOpen, Maximize2, Settings, Sticker, Timer } from 'lucide-react';
+import { BarChart3, CalendarClock, FolderOpen, Maximize2, Settings, Sticker, Timer, Users } from 'lucide-react';
 import { setAmbient } from '@/audio/engine';
 import { setTimeFormat } from '@/engine/time';
 import { db } from '@/db/schema';
@@ -16,6 +16,7 @@ import { platform } from '@/platform';
 import { PromodoroCard } from '@/components/PromodoroCard';
 import { cx } from '@/components/ui';
 import { FocusScreen } from '@/screens/FocusScreen';
+import { FriendsScreen } from '@/screens/FriendsScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { StatsScreen } from '@/screens/StatsScreen';
 import { StickerScreen } from '@/screens/StickerScreen';
@@ -32,6 +33,8 @@ const TABS: Array<{ id: Tab; label: string; icon: typeof Timer }> = [
   { id: 'subjects', label: 'Subjects', icon: FolderOpen },
   { id: 'timeline', label: 'Timeline', icon: CalendarClock },
   { id: 'stats', label: 'Stats', icon: BarChart3 },
+  // Only shown once Study with friends is turned on in Settings.
+  { id: 'friends', label: 'Friends', icon: Users },
   { id: 'stickers', label: 'Stickers', icon: Sticker },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
@@ -50,6 +53,7 @@ export function App() {
   useFocusModeAutoOpen(settings.focusModeAuto);
   const { visible: updateVisible } = useUpdate();
   const newStickers = useLiveQuery(() => db.stickers.filter((s) => !s.seen).count(), [], 0);
+  const tabs = TABS.filter((t) => t.id !== 'friends' || settings.friends.enabled);
 
   // Android back: close sheets first, then go back to Focus, then minimise.
   useEffect(() => {
@@ -102,7 +106,7 @@ export function App() {
           <div className="font-display text-2xl font-semibold text-tomato">Promodoro</div>
           <div className="font-hand text-[16px] text-ink/55">focus at your own pace</div>
         </div>
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => navigate(t.id)}
@@ -128,7 +132,7 @@ export function App() {
 
       {/* Android / narrow: bottom tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-paper safe-pb md:hidden">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.id} data-tour={t.id} onClick={() => navigate(t.id)} className={cx('relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-bold', tab === t.id ? 'text-tomato' : 'text-ink/55')}>
             <span className={cx('rounded-full px-4 py-1', tab === t.id && 'bg-halo text-ink')}>
               <t.icon size={20} />
@@ -149,7 +153,7 @@ export function App() {
   );
 }
 
-const SCREENS = { focus: FocusScreen, subjects: SubjectsScreen, timeline: TimelineScreen, stats: StatsScreen, stickers: StickerScreen, settings: SettingsScreen };
+const SCREENS = { focus: FocusScreen, subjects: SubjectsScreen, timeline: TimelineScreen, stats: StatsScreen, friends: FriendsScreen, stickers: StickerScreen, settings: SettingsScreen };
 
 /** Memoised so shell-level updates (badges, mini mode, toasts) never re-render the screen. */
 const CurrentScreen = memo(function CurrentScreen({ tab }: { tab: Tab }) {

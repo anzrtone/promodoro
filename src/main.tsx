@@ -14,6 +14,8 @@ import { clearLeftoverDemo } from '@/features/demo';
 import { previewOn } from '@/dev/flag';
 import { sendPing } from '@/features/ping';
 import { startAutoSyncLoop } from '@/sync';
+import { startCirclesLoop } from '@/circles';
+import { toast } from '@/features/toasts';
 
 async function boot() {
   await loadPlatform();
@@ -31,6 +33,8 @@ async function boot() {
   void clearLeftoverDemo();
   void sendPing();
   startAutoSyncLoop();
+  // Study with friends: does nothing (no network at all) unless the person turned it on and joined a circle.
+  startCirclesLoop(engine, (text) => toast({ text, tone: 'success' }));
   if (import.meta.env.DEV) {
     const { seedDemoData } = await import('@/dev/seed');
     Object.assign(window, { promodoroSeed: seedDemoData });

@@ -1,6 +1,6 @@
 [package]
 name = "promodoro"
-version = "0.1.10"
+version = "0.1.11"
 description = "Promodoro — focus at your own pace"
 authors = ["Promodoro"]
 edition = "2021"

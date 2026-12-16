@@ -1,6 +1,6 @@
 # Promodoro: Terms & Privacy
 
-_Last updated: 2026-10-21_
+_Last updated: 2026-12-16_
 
 Promodoro is a free, open-source focus timer for Windows and Android. This page has two parts: the **Terms** (the rules for using it) and the **Privacy Policy** (what data exists and where it goes). It is written in plain language on purpose. If something is unclear, ask.
 
@@ -24,7 +24,7 @@ Promodoro is a free, open-source focus timer for Windows and Android. This page 
 
 **7. Limitation of liability.** To the maximum extent the law allows, I am not liable for any indirect, incidental, special, consequential or punitive damages, or for lost data, lost profits, missed deadlines or lost time, arising from your use of or inability to use Promodoro, even if I was told this could happen. Where the law doesn't allow a limit on some liability, my total liability is limited to the smallest amount the law permits, and in any case to the amount you paid me for the app (which for most people is zero). Nothing in these Terms limits liability that can't legally be limited (for example, for fraud or for death or personal injury caused by negligence, where your law says so).
 
-**8. Acceptable use of the online services.** The optional online services (sync relay, survey, user count) are shared and free. Don't abuse, overload, probe, reverse-engineer or attack them, don't use them to store anything unlawful, and don't try to access other people's data. I may rate-limit, block or remove access to protect the service.
+**8. Acceptable use of the online services.** The optional online services (sync relay, study circles, survey, user count) are shared and free. Don't abuse, overload, probe, reverse-engineer or attack them, don't use them to store anything unlawful, and don't try to access other people's data. I may rate-limit, block or remove access to protect the service.
 
 **9. Online services can change or end.** I may change, pause or shut down the online services (including device sync) at any time, with notice in the repository or app where practical. The app keeps working fully offline without them. Sync snapshots expire automatically after 60 days of no use.
 
@@ -42,7 +42,7 @@ Promodoro is a free, open-source focus timer for Windows and Android. This page 
 
 ## Part 2: Privacy Policy
 
-**The short version:** your notebook stays on your device. The app can talk to one small server (a Cloudflare Worker that I run) for a few optional or minimal things: an anonymous daily install count (on by default, one switch to turn off), an optional welcome survey, optional encrypted device sync, and, in the web app only, alarm times so your alarms can ring while the app is closed (one switch to turn off). There are no accounts, no ads, no analytics SDKs and no third-party trackers.
+**The short version:** your notebook stays on your device. The app can talk to one small server (a Cloudflare Worker that I run) for a few optional or minimal things: an anonymous daily install count (on by default, one switch to turn off), an optional welcome survey, optional encrypted device sync, optional encrypted study circles with friends, and, in the web app only, alarm times so your alarms can ring while the app is closed (one switch to turn off). There are no accounts, no ads, no analytics SDKs and no third-party trackers.
 
 ### What stays on your device
 
@@ -60,6 +60,7 @@ Official release builds also ask GitHub (`api.github.com`) once a day whether a 
 | **Welcome survey** | **Only if you opt in** with the toggle. | The same random ID, your answers to two multiple-choice questions (what you use it for, how you heard about it), any text you typed in the "other" boxes, your platform, app version and dates. **Never your name**, sessions, notes or subjects. You can preview the exact data in the app before agreeing. | To decide what to build next. | Until you withdraw. Turning the toggle off deletes your answers from the server. |
 | **Background alarms (web app only)** | When you've allowed notifications in the web app and a timer is running, **on by default**. Turn it off in Settings, "Promodoro on this device" ("Ring when Promodoro is closed"). | Your browser's push address (made by your browser's push service: Apple, Google, Mozilla or Microsoft) and the **times** your running timers are due, under a random ID. **No titles, subjects, notes or anything you wrote**: the wake-up push is empty, and the notification's words come from your own device. | A web app can't keep time once it's closed or your phone is locked, so the server wakes your browser at the right moment. | Each time is deleted once it has passed, and everything is deleted when no alarms are left, when you turn the switch off, or when your browser drops the subscription. |
 | **Device sync (relay)** | **Only if you set up sync with a pairing code.** (Syncing through a folder or file does not use my server.) | An end-to-end **encrypted** snapshot. The encryption key comes from your pairing code and never reaches the server, so I cannot read your data. | To keep your devices in step. | Automatically deleted after 60 days with no syncing, or sooner if you remove sync. |
+| **Study circles** | **Only if you turn on Study with friends and start or join a circle.** (Week cards never use my server.) | For each circle, an end-to-end **encrypted** entry: your nickname, a preset avatar (picked from the app's built-in pictures; no photo uploads), this week's focus minutes (timed and recovered, per day), how many focus sessions, the longest one, minutes of breaks, your top five subjects with their colours and minutes (unless you turn off *Share my subjects*), whether a focus timer is running, the focus room you're in, and the waves you sent. The key comes from the circle's code and never reaches the server, so I cannot read it. The server also keeps a hash of a random token per member so only your device can change or delete your entry. | To let a small group of friends see each other's week. | Your entry is deleted the moment you leave the circle or turn the feature off. A circle nobody writes to for 14 days is deleted automatically. No history is kept: each new entry replaces the last. |
 
 Please **don't type personal information into the survey's free-text "other" boxes.** Anything you type there is stored as written.
 
@@ -74,6 +75,7 @@ My code doesn't store IP addresses or user-agent strings. But the servers run on
 - **Survey:** your **consent** (the toggle). Withdraw it any time by turning the toggle off.
 - **Daily user count:** my **legitimate interest** in knowing whether the app is used and maintained properly. It uses a random ID, collects very little, and has a one-tap opt-out. You can object by switching it off.
 - **Sync relay:** it is needed to provide the sync feature you chose to switch on.
+- **Study circles:** your **consent** (the Study with friends switch). Withdraw it any time by leaving a circle or turning the switch off, which deletes your entries.
 
 ### Your rights
 

@@ -22,6 +22,7 @@ import { startTour } from '@/features/tour';
 import { SoundSelect } from '@/components/PromodoroCard';
 import { BackupPanel } from '@/components/BackupPanel';
 import { SyncPanel } from '@/components/SyncPanel';
+import { FriendsPanel } from '@/components/FriendsPanel';
 import { DangerZone } from '@/components/DangerZone';
 import { WebAppPanel } from '@/components/WebAppPanel';
 import { UpdateBanner } from '@/components/UpdatePill';
@@ -57,6 +58,13 @@ const ACCESSORIES: Array<{ id: AccessoryId; name: string }> = [
   { id: 'scarf', name: 'Scarf' },
   { id: 'party', name: 'Party hat' },
   { id: 'flower', name: 'Flower' },
+  { id: 'gradcap', name: 'Grad cap' },
+  { id: 'glasses', name: 'Reading glasses' },
+  { id: 'sunglasses', name: 'Sunglasses' },
+  { id: 'wizard', name: 'Wizard hat' },
+  { id: 'bow', name: 'Bow' },
+  { id: 'beanie', name: 'Beanie' },
+  { id: 'crown', name: 'Crown' },
 ];
 
 export function SettingsScreen() {
@@ -87,6 +95,7 @@ export function SettingsScreen() {
         <>
           {platform().kind === 'web' && <WebAppPanel />}
           <ProfileSettings />
+          <FriendsPanel />
           <TimerSettings />
           <SoundSettings />
           <AppearanceSettings />
@@ -561,7 +570,7 @@ function About() {
       </p>
       <UpdateSettings />
       <p className="mt-2 text-xs text-ink/55">
-        Your notebook never leaves this device unless you export it. Promodoro sends a once-a-day anonymous count (a random id, your platform and the app version) so the developer knows roughly how many people use it (switch it off in You & Pomo), and your welcome-survey answers only if you opt in (see You &amp; Pomo). If you leave "Tell me about new releases" on, it also asks GitHub for the latest release once a day.{platform().kind === 'web' ? ' In the web app, "Ring when Promodoro is closed" sends the server your alarm times (and nothing else) so it can wake this browser at the right moment.' : ''} Device sync, if you turn it on, is end-to-end encrypted. Promodoro is not a medical tool and makes no clinical claims.
+        Your notebook never leaves this device unless you export it. Promodoro sends a once-a-day anonymous count (a random id, your platform and the app version) so the developer knows roughly how many people use it (switch it off in You & Pomo), and your welcome-survey answers only if you opt in (see You &amp; Pomo). If you leave "Tell me about new releases" on, it also asks GitHub for the latest release once a day.{platform().kind === 'web' ? ' In the web app, "Ring when Promodoro is closed" sends the server your alarm times (and nothing else) so it can wake this browser at the right moment.' : ''} Device sync and Study with friends, if you turn them on, are end-to-end encrypted. Promodoro is not a medical tool and makes no clinical claims.
       </p>
       <p className="mt-2 text-xs">
         <a className="underline text-ink/65 hover:text-ink" href={LEGAL_URL} target="_blank" rel="noreferrer">

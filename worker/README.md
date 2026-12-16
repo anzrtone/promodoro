@@ -1,6 +1,6 @@
 # Promodoro API (Cloudflare Worker)
 
-One small Worker does three things. It is optional: without it the app still works fully, minus
+One small Worker does a few things. It is optional: without it the app still works fully, minus
 the survey upload, the anonymous user count and device sync over the internet (shared-folder and
 file sync need no server at all).
 
@@ -9,6 +9,7 @@ file sync need no server at all).
 | `POST /survey` | opt-in welcome-survey answers | D1 table `survey` |
 | `POST /ping` | the user count: random id, platform, version, once a day, on by default with an off switch in Settings (which sends `withdraw` to delete the row) | D1 table `installs` |
 | `GET/PUT/DELETE /sync/:id` | encrypted device-sync snapshot, opaque to the server | R2 bucket `promodoro-sync` |
+| `GET /circle/:id`, `PUT /circle/:id/meta`, `PUT/DELETE /circle/:id/m/:member` | opt-in study circles: each member's encrypted weekly entry, opaque to the server; a circle deletes itself 14 days after its last write (`circles.js`, [design](../docs/study-with-friends.md)) | one Durable Object (`CircleRoom`) per circle |
 | `GET /push/key`, `PUT/DELETE /push/:id` | web app background alarms: a browser's push address and the times its alarms are due; an empty push wakes it at each one (`push.js`) | one Durable Object (`PushSchedule`) per browser, emptied as times pass |
 
 Everything fits in Cloudflare's free tier. No IPs or user agents are stored.
@@ -35,6 +36,14 @@ Change it there if you deploy under another name. The default is used only by of
 (CI sets `VITE_OFFICIAL_BUILD=true` for tagged builds of the upstream repo). Dev runs, tests, forks and
 other source builds send nothing unless you build with `VITE_API_URL=<your worker url>`
 (`VITE_API_URL=off` forces a build that never uses the network).
+
+### Study circles
+
+Nothing to set up beyond `npx wrangler deploy`: it creates the `CircleRoom` Durable Object (migration `v2-circles`).
+Circles are opt-in in the app (Settings → Study with friends). Each circle is one object holding up to 12 encrypted
+entries of about 200 bytes, and it erases itself 14 days after the last write. To run without circles, delete the
+`CIRCLES` binding and the `v2-circles` migration from `wrangler.toml`; the routes then answer 404 and the app keeps
+offering week cards, which need no server.
 
 ### Background alarms for the web app (Web Push)
 

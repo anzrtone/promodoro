@@ -33,6 +33,17 @@ class_name = "PushSchedule"
 tag = "v1-push"
 new_sqlite_classes = ["PushSchedule"]
 
+# Study circles (opt-in, see circles.js and docs/study-with-friends.md). One Durable Object per circle holds its
+# members' encrypted entries and deletes itself after 14 days without a write. Delete this block and the
+# v2-circles migration to run without circles: the /circle routes then answer 404.
+[[durable_objects.bindings]]
+name = "CIRCLES"
+class_name = "CircleRoom"
+
+[[migrations]]
+tag = "v2-circles"
+new_sqlite_classes = ["CircleRoom"]
+
 [vars]
 # A contact the push services (Apple, Google, Mozilla, Microsoft) can reach about this sender.
 VAPID_SUBJECT = "mailto:ranzarsharif@gmail.com"
