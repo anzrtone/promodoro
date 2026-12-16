@@ -132,6 +132,30 @@ function Subjects({ person }: { person: WeekPerson }) {
   );
 }
 
+/** A person's top subjects in a list row: a thin bar in their subjects' colours, then the top three by name. */
+export function SubjectStrip({ sj, total }: { sj: Array<[string, string, number]>; total: number }) {
+  if (!sj.length) return null;
+  const sum = Math.max(total, sj.reduce((a, s) => a + s[2], 0));
+  return (
+    <div className="mt-1">
+      <div className="flex h-1.5 max-w-[16rem] overflow-hidden rounded-full bg-paper" aria-hidden>
+        {sj.map(([name, color, m]) => (
+          <span key={name} style={{ width: `${(m / sum) * 100}%`, background: color }} />
+        ))}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-ink/60">
+        {sj.slice(0, 3).map(([name, color, m]) => (
+          <span key={name} className="inline-flex min-w-0 items-center gap-1" title={`${name}: ${formatMinutes(m)}`}>
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
+            <span className="max-w-[9rem] truncate">{name}</span>
+          </span>
+        ))}
+        {sj.length > 3 && <span>+{sj.length - 3}</span>}
+      </div>
+    </div>
+  );
+}
+
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-note border border-rule bg-creme px-3 py-2">

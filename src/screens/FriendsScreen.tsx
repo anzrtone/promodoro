@@ -27,7 +27,7 @@ import {
 import { buildView, cleanDetail, currentWeek, formatMinutes, headline, MAX_CIRCLES, type MemberRow } from '@/circles/entry';
 import { cleanAvatar } from '@/circles/avatars';
 import { Avatar, MyAvatarButton } from '@/components/Avatar';
-import { FriendWeekSheet, ShareWeekSheet, type WeekPageData, type WeekPerson } from '@/components/FriendsWeek';
+import { FriendWeekSheet, ShareWeekSheet, SubjectStrip, type WeekPageData, type WeekPerson } from '@/components/FriendsWeek';
 import { toast } from '@/features/toasts';
 import { navigate } from '@/features/nav';
 import { engine, useNow } from '@/hooks/usePromodoroEngine';
@@ -341,6 +341,7 @@ function MemberLine({ row: r, place, code, wavedAt, now, timedOnly, onOpen }: { 
         ) : (
           <div className="text-[12.5px] text-ink/50">new week</div>
         )}
+        {r.thisWeek && <SubjectStrip sj={r.detail.sj} total={r.timedMin + r.recoveredMin} />}
       </div>
       {r.thisWeek && <span className="font-display text-lg font-semibold tabular">{formatMinutes(r.countedMin)}</span>}
       </button>
@@ -523,6 +524,7 @@ function WeekCards({ cards }: { cards: StoredWeekCard[] }) {
                   {c.week === week ? 'this week' : 'last week'} · timed {formatMinutes(c.timedMin)}
                   {c.recoveredMin > 0 && ` · recovered ${formatMinutes(c.recoveredMin)}`}
                 </div>
+                <SubjectStrip sj={cleanDetail(c).sj} total={c.timedMin + c.recoveredMin} />
               </div>
               <span className="font-display text-lg font-semibold tabular">{formatMinutes(c.timedMin + c.recoveredMin)}</span>
               </button>
