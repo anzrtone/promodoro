@@ -18,6 +18,18 @@ export const KIND_LABEL: Record<ChangeKind, string> = { new: 'New', better: 'Bet
 
 export const DEVLOG: DevLogEntry[] = [
   {
+    version: '0.1.13',
+    date: '2026-12-16',
+    note: 'Two new things to switch on if you want them: a little journal for the moments between sessions, and on Android, a gentle pause for distracting apps.',
+    changes: [
+      { kind: 'new', text: 'Margins (off unless you turn it on in Settings): jot a line between sessions about what you just did, what’s next and how it’s going. Lines in unlogged time explain the gap; they never count as focus.' },
+      { kind: 'new', text: 'Margins: start a line with “next:” or “tomorrow:” and it becomes a plan. Your latest plan comes back as Up next on the Focus screen, and the wrap-up asks “next:” under the margin note.' },
+      { kind: 'new', text: 'Margins: every day gets one page. Open it from the new Margins tab, the Timeline or any line, edit lines in place, and turn the pages with ‹ › or the arrow keys.' },
+      { kind: 'new', text: 'Android: Pause apps during focus (off unless you turn it on in Settings). Pick apps, and while a focus timer runs Pomo asks before you open one. Gentle by default with “Open anyway”, or firm until the session ends.' },
+      { kind: 'better', text: 'Margins stay on your devices: in backups and end-to-end encrypted Sync only, and left out of Share my page unless you include them.' },
+    ],
+  },
+  {
     version: '0.1.12',
     date: '2026-12-16',
     note: 'Using Promodoro in a browser? Pomo can now show you how to put it on your Home Screen, step by step.',

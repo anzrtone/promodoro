@@ -2,7 +2,7 @@
   "name": "promodoro",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Focus at your own pace. A cozy, local-first focus timer for desktop, Android, and the web (iPhone, iPad and every browser).",
   "type": "module",
   "scripts": {
