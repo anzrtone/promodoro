@@ -31,6 +31,7 @@ import { checkForUpdates, currentVersion } from '@/features/updates';
 import { DISCORD_INVITE, RELEASES_API, SUPPORT_URL } from '@/config/updates';
 import supportIcon from '@/assets/supportkori.png';
 import { DiscordIcon } from '@/components/DiscordIcon';
+import { FocusGuardPanel } from '@/components/FocusGuardPanel';
 import { cx, Section, Segmented, Slider, Stepper, Toggle } from '@/components/ui';
 
 /** Phones that can vibrate. Computers and iPhone / iPad Safari can't (the web build there only notifies). */
@@ -97,6 +98,7 @@ export function SettingsScreen() {
           <ProfileSettings />
           <FriendsPanel />
           <TimerSettings />
+          {platform().setGuard && <FocusGuardPanel />}
           <SoundSettings />
           <AppearanceSettings />
           <div ref={dataRef} className="space-y-4 scroll-mt-4">

@@ -43,6 +43,27 @@ export interface ReportSpec {
   body: string;
 }
 
+/** Apps to pause while a focus timer runs (Android). See docs/app-blocking.md. */
+export interface GuardSpec {
+  /** Package names. */
+  apps: string[];
+  firm: boolean;
+  /** Shown on the pause screen, e.g. "You're focusing on Math until about 3:45 PM." */
+  message: string;
+  /** Epoch ms the guard ends on its own, or 0 to wait to be told. */
+  until: number;
+  graceMin: number;
+}
+
+/** Someone opened a paused app and chose what to do on Pomo's pause screen. */
+export interface Detour {
+  ts: number;
+  app: string;
+  label: string;
+  /** Back to focus, opened it anyway, or left the screen without choosing. */
+  choice: 'back' | 'anyway' | 'left';
+}
+
 export type NativeAction = 'toggle' | 'done' | 'show' | 'mini' | 'start-focus' | 'start-break' | 'open-stats';
 
 export interface PlatformHandlers {
@@ -110,4 +131,16 @@ export interface Platform {
   minimize?(): Promise<void>;
   /** Open a link in the system browser / mail app. Without it the shared code falls back to window.open. */
   openExternal?(url: string): Promise<void>;
+
+  /* ---- focus guard (Android) ---- */
+  /** Start or replace (spec) or stop (null) pausing apps. */
+  setGuard?(spec: GuardSpec | null): Promise<void>;
+  /** Apps the person can choose to pause, sorted by name. */
+  guardApps?(): Promise<Array<{ id: string; label: string; icon?: string }>>;
+  guardPermissions?(): Promise<{ usage: boolean; overlay: boolean }>;
+  openGuardSettings?(which: 'usage' | 'overlay' | 'appinfo'): Promise<void>;
+  /** What happened at the pause screen since the last call (each detour is handed over once). */
+  takeDetours?(): Promise<Detour[]>;
+  /** Called when a detour is waiting to be taken. */
+  onDetour?(cb: () => void): void;
 }

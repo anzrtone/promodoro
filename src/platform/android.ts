@@ -11,8 +11,9 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
 import { SOUNDS } from '@/audio/catalog';
+import { FocusGuard } from './focusGuard';
 import { TimerNotification } from './timerNotification';
-import type { AlarmSpec, NativeAction, Platform, PlatformHandlers, ReportSpec, StatusSpec } from './types';
+import type { AlarmSpec, GuardSpec, NativeAction, Platform, PlatformHandlers, ReportSpec, StatusSpec } from './types';
 
 const STATUS_ID = 1;
 const REPORT_ID = 7001;
@@ -204,6 +205,27 @@ export const android: Platform = {
         },
       ],
     });
+  },
+
+  async setGuard(spec: GuardSpec | null) {
+    if (!spec || !spec.apps.length) return FocusGuard.stop();
+    await FocusGuard.start({ apps: spec.apps, firm: spec.firm, message: spec.message, until: spec.until, grace: spec.graceMin });
+  },
+
+  async guardApps() {
+    return (await FocusGuard.listApps()).apps;
+  },
+
+  guardPermissions: () => FocusGuard.permissions(),
+
+  openGuardSettings: (which) => FocusGuard.openSettings({ which }),
+
+  async takeDetours() {
+    return (await FocusGuard.takeEvents()).events;
+  },
+
+  onDetour(cb) {
+    void FocusGuard.addListener('detour', cb).catch(() => {});
   },
 
   async scheduleReport(report: ReportSpec | null) {

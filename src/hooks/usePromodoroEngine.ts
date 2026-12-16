@@ -29,7 +29,7 @@ import type { Board, ModeChoice, Mood, Phase, Preset, Session, TimerState } from
 import { evaluateSession } from '@/features/stickers';
 import { platform } from '@/platform';
 import { refreshDailyReport } from '@/features/dailyReport';
-import type { AlarmSpec, NativeAction, StatusSpec } from '@/platform/types';
+import type { AlarmSpec, GuardSpec, NativeAction, StatusSpec } from '@/platform/types';
 
 export interface StartOptions {
   phase: Phase;
@@ -97,6 +97,8 @@ class Engine {
   private day = today();
   private started = false;
   private backHandler: (() => boolean) | null = null;
+  /** The focus guard last handed to the platform ('' = none), so it is only restarted when something changed. */
+  private guardKey = '';
 
   /** Android hardware back: the shell asks the UI first, then minimises. */
   setBackHandler(fn: (() => boolean) | null) {
@@ -135,6 +137,7 @@ class Engine {
       this.settings = s;
       if (reportChanged) void refreshDailyReport();
       if (liveChanged) void this.syncStatus(true);
+      void this.syncGuard();
       if (closeChanged) void platform().setCloseToTray?.(s.closeToTray);
     });
     liveQuery(() => db.boards.toArray()).subscribe((b) => (this.boards = b));
@@ -148,6 +151,7 @@ class Engine {
       onResume: (awayMs) => {
         if (awayMs > 2 * MINUTE) void logAppEvent('app.resume', { awayMs });
         void this.settle();
+        void this.takeDetours();
       },
       onBackground: () => {
         void this.syncNative();
@@ -155,6 +159,8 @@ class Engine {
       onBack: () => this.backHandler?.() ?? false,
     });
     void platform().setCloseToTray?.(this.settings.closeToTray);
+    platform().onDetour?.(() => void this.takeDetours());
+    void this.takeDetours();
     void pruneJoggers();
     await logAppEvent('app.open');
     await this.settle();
@@ -182,6 +188,7 @@ class Engine {
     }
     void this.settle();
     void this.syncStatus();
+    void this.syncGuard();
   }
 
   private async onClockJump(deltaMs: number) {
@@ -294,6 +301,50 @@ class Engine {
 
   /* ---------- native sync ---------- */
 
+  /**
+   * Focus guard (Android): pause the chosen apps while the main timer is a running focus session, and
+   * stop as soon as it pauses, ends or turns into a break. A countdown that stops at zero also tells the
+   * native side when that is, so the guard ends on time even if this WebView is asleep by then.
+   */
+  private async syncGuard() {
+    const p = platform();
+    if (!p.setGuard) return;
+    const g = this.settings.focusGuard;
+    const t = this.primary();
+    let spec: GuardSpec | null = null;
+    if (g.enabled && g.apps.length && t && t.phase === 'focus' && t.status === 'running') {
+      const at = nextAlarmAt(t);
+      const until = at !== null && !t.overtime ? at : 0;
+      const on = t.label ? ` on ${t.label}` : '';
+      spec = {
+        apps: g.apps.map((a) => a.id),
+        firm: g.firm,
+        graceMin: g.graceMin,
+        until,
+        message: until ? `You're focusing${on} until about ${formatTimeOfDay(until)}.` : `You're focusing${on} right now.`,
+      };
+    }
+    const key = spec ? JSON.stringify(spec) : '';
+    if (key === this.guardKey) return;
+    try {
+      await p.setGuard(spec);
+      this.guardKey = key;
+    } catch (err) {
+      // Android may refuse to start it from the background; the next tick in the foreground tries again.
+      console.warn('[engine] focus guard', err);
+    }
+  }
+
+  /** Move what happened at Pomo's pause screen into the event log, at the moments it happened. */
+  private async takeDetours() {
+    const list = (await platform().takeDetours?.().catch(() => [])) ?? [];
+    if (!list.length) return;
+    const timer = this.primary()?.id;
+    await append(
+      list.map((d) => ({ type: 'focus.detour', ts: d.ts, data: { app: d.app, label: d.label, choice: d.choice, timer } }) as PendingEvent),
+    );
+  }
+
   private async syncNative() {
     const specs: AlarmSpec[] = [];
     for (const t of this.timers.values()) {
@@ -317,6 +368,7 @@ class Engine {
       console.warn('[engine] alarm sync failed', err);
     }
     await this.syncStatus(true);
+    void this.syncGuard();
     void refreshDailyReport();
   }
 

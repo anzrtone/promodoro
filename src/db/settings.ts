@@ -141,6 +141,27 @@ export interface FriendsSettings {
 
 export const DEFAULT_FRIENDS: FriendsSettings = { enabled: false, nickname: '', avatar: 'pomo.0', shareSubjects: true, shareLive: true, circles: [], cardKey: null, cards: [] };
 
+/** An app chosen to pause during focus (Android package name and the name it shows). */
+export interface GuardedApp {
+  id: string;
+  label: string;
+}
+
+/**
+ * Pause chosen apps while a focus timer runs (Android; see docs/app-blocking.md). Opt-in, off by default.
+ * Device-specific: app ids belong to this phone, so it never goes in backups or sync.
+ */
+export interface FocusGuardSettings {
+  enabled: boolean;
+  /** Firm: no "Open anyway" until the focus session ends or the timer is stopped. */
+  firm: boolean;
+  /** Minutes an "Open anyway" lets that app through. */
+  graceMin: number;
+  apps: GuardedApp[];
+}
+
+export const DEFAULT_FOCUS_GUARD: FocusGuardSettings = { enabled: false, firm: false, graceMin: 5, apps: [] };
+
 /** Preferences that follow you between synced devices (volume, alarms, folders and keys stay per device). */
 export const SYNCED_PREFS = [
   'theme',
@@ -250,6 +271,8 @@ export interface AppSettings {
   sync: SyncSettings;
   /** Study with friends (opt-in): circles and week cards. */
   friends: FriendsSettings;
+  /** Android: pause chosen apps during focus. */
+  focusGuard: FocusGuardSettings;
   /** The Sync tab's guided tour has been shown on this device (it replays from the Re-tour button). */
   syncTourSeen: boolean;
   /** Look for a newer GitHub release once a day (see features/updates.ts). On by default, with an off switch in About. */
@@ -325,6 +348,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   prefsUpdatedAt: 0,
   sync: DEFAULT_SYNC,
   friends: DEFAULT_FRIENDS,
+  focusGuard: DEFAULT_FOCUS_GUARD,
   syncTourSeen: false,
   updateCheck: true,
   updateCheckedAt: 0,
@@ -347,6 +371,7 @@ export async function getSettings(): Promise<AppSettings> {
     profile: { ...DEFAULT_SETTINGS.profile, ...(v.profile ?? {}) },
     sync: { ...DEFAULT_SYNC, ...(v.sync ?? {}) },
     friends: { ...DEFAULT_FRIENDS, ...(v.friends ?? {}) },
+    focusGuard: { ...DEFAULT_FOCUS_GUARD, ...(v.focusGuard ?? {}) },
   };
 }
 
